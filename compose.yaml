@@ -36,8 +36,8 @@ services:
       - backend_static:/app/static_files
       - ./backend/backups:/app/backups
       # - ./backend:/app #! dev only
-      - /app/.venv
-      - /app/__pycache__
+      # - /app/.venv
+      # - /app/__pycache__
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost/api/health/ || exit 1"]
       interval: 30s

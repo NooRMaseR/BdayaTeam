@@ -53,12 +53,12 @@ def generate_dummy_image() -> bytes:
     file_obj.seek(0)
     return file_obj.read()
 
-def encode_compress(data: Any, compress_level: int = 4) -> bytes:
+def encode_compress(data: Any, compress_level: int = 5) -> bytes:
     """a wrapper function to encode the data using `serializer_encoder` (`msgspec.json.Encoder`) and compressing the data using `compression.zstd`
 
     Args:
         data (Any): the data to process (encode then compress)
-        compress_level (int, optional): the compression level. Defaults to 4.
+        compress_level (int, optional): the compression level. Defaults to 5.
 
     Returns:
         bytes: the compressed version of the data

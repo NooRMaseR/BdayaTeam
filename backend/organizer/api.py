@@ -108,7 +108,7 @@ async def get_unfireed_track_members(request: Request, track_name: str):
                 Attendance.objects.select_related("date", "by"),
             )
         )
-        .select_related("bdaya_user")
+        .select_related("bdaya_user", "track")
         .defer("joined_at")
         .exclude(status=MemberStatus.FIRED)
         .order_by("joined_at")
