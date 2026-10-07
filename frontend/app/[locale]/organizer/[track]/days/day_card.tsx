@@ -16,19 +16,16 @@ import EditIcon from "@mui/icons-material/Edit";
 import AddIcon from "@mui/icons-material/Add";
 import Button from '@mui/material/Button';
 
+import { type AttendanceDay, deleteDayAction, saveDayAction, updateDayAction } from './actions';
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import type { components } from '../generated/api_types';
-import { revalidateTagName } from '../utils/api_utils';
+import { useLocale, useTranslations } from 'next-intl';
 import DeleteIcon from "@mui/icons-material/Delete";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs from '@/app/utils/dayjs.client';
-import { useLocale, useTranslations } from 'next-intl';
-import API from '@/app/utils/api.client';
 import { toast } from 'sonner';
 import React from 'react';
 
-type AttendanceDay = components['schemas']['AttendanceDayResponseMSG'];
 type DayCardProps = {
     day: AttendanceDay; 
     onDelete: (date: string) => void;
@@ -36,23 +33,19 @@ type DayCardProps = {
 }
 
 function DayCard({ day, onDelete, track_name }: DayCardProps) {
-    const [dayState, setDayState] = React.useState<string>(day.day);
+    const [newDayState, setDayState] = React.useState<string>(day.day);
     const [dlgOpen, setDlgOpen] = React.useState<boolean>(false);
     const tr = useTranslations('trackDayAddPage');
     const dtr = useTranslations('weekDays');
 
-    const saveDay = () => {
+    const updateDay = () => {
         toast.promise<string | undefined>(async () => {
-            const { response } = await API.PUT(`/api/organizer/attendance/{track_name}/days/`, {
-                params: { path: { track_name } },
-                body: { oldDay: day.day, newDay: dayState }
-            });
-            if (response.ok) {
+            const res = await updateDayAction(track_name, day.day, newDayState);
+            if (res.success) {
                 setDlgOpen(false);
-                await revalidateTagName(`${track_name}_days`);
-                return await Promise.resolve(dayState);
+                return await Promise.resolve(newDayState);
             }
-            return await Promise.reject(dayState);
+            return await Promise.reject(newDayState);
         },
             {
                 loading: tr('updating'),
@@ -65,20 +58,20 @@ function DayCard({ day, onDelete, track_name }: DayCardProps) {
     return (
         <>
             <Dialog open={dlgOpen}>
-                <DialogTitle>{tr("editing", {dayState})}</DialogTitle>
+                <DialogTitle>{tr("editing", {dayState: newDayState})}</DialogTitle>
                 <DialogContent>
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
-                        <DatePicker defaultValue={dayjs(dayState)} onChange={(e) => setDayState(e?.format("YYYY-MM-DD") || day.day)} />
+                        <DatePicker defaultValue={dayjs(newDayState)} onChange={(e) => setDayState(e?.format("YYYY-MM-DD") || day.day)} />
                     </LocalizationProvider>
                 </DialogContent>
                 <DialogActions>
-                    <Button variant='contained' onClick={() => saveDay()}>{tr('save')}</Button>
+                    <Button variant='contained' onClick={() => updateDay()}>{tr('save')}</Button>
                     <Button variant='contained' onClick={() => setDlgOpen(false)}>{tr('cancel')}</Button>
                 </DialogActions>
             </Dialog>
             <Card sx={{ width: "20rem", mb: "1rem" }}>
                 <CardContent>
-                    <Typography sx={{textAlign: "center"}}>{dtr(new Date(dayState).toLocaleDateString('en-US', { weekday: "long" }))} - {dayState}</Typography>
+                    <Typography sx={{textAlign: "center"}}>{dtr(new Date(newDayState).toLocaleDateString('en-US', { weekday: "long" }))} - {newDayState}</Typography>
                 </CardContent>
                 <CardActions sx={{ display: "flex", justifyContent: "center" }}>
                     <IconButton onClick={() => setDlgOpen(true)}>
@@ -103,11 +96,10 @@ export default function Days({ data, track }: { data?: AttendanceDay[], track: s
 
     const saveDay = () => {
         toast.promise<string | undefined>(async () => {
-            const { response, data } = await API.POST(`/api/organizer/attendance/{track_name}/days/`, { params: { path: { track_name: track } }, body: { day: dlgDate.date } });
-            if (response.ok) {
+            const res = await saveDayAction(track, dlgDate.date);
+            if (res.success) {
                 setDlgDate(pre => ({ open: false, date: pre.date }));
-                setDays(pre => [...pre, data!]);
-                await revalidateTagName(`${track}_days`);
+                setDays(pre => [...pre, res.data]);
                 return await Promise.resolve(dlgDate.date);
             }
             return await Promise.reject(dlgDate.date);
@@ -122,18 +114,10 @@ export default function Days({ data, track }: { data?: AttendanceDay[], track: s
 
     const deleteDay = () => {
         toast.promise(async () => {
-            const res = await API.DELETE(
-                `/api/organizer/attendance/{track_name}/days/`,
-                {
-                    params: {
-                        path: { track_name: track },
-                        query: {day: confDlgDate}
-                    }
-                });
-            if (res.response.ok) {
+            const {success} = await deleteDayAction(track, confDlgDate);
+            if (success) {
                 setConfDlgOpen(false);
                 setDays(pre => pre.filter(p => p.day != confDlgDate));
-                await revalidateTagName(`${track}_days`);
                 return await Promise.resolve();
             }
             return await Promise.reject();

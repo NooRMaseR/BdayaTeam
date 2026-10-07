@@ -1,9 +1,9 @@
 import "./globals.css";
-import Header from "../components/header";
+import Header from "../components/header/header";
 import { getMessages } from 'next-intl/server';
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "@/components/ui/sonner";
-import AuthLoader from "../components/authLoader";
+import AuthLoader from "../components/authloader/authLoader";
 import { NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { SerwistProvider } from "@serwist/turbopack/react";

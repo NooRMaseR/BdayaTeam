@@ -2,19 +2,19 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import API from '../utils/api.client';
 import { usePathname } from '@/i18n/navigation';
-import { serverGraphQL } from '../utils/gql_applolo';
-import { GET_IMAGES_SETTINGS } from '../utils/graphql_helpers';
-import { useAuthStore, useSettingsStore } from '../utils/store';
-import type { SettingsImagesQuery } from '../generated/graphql';
-import LoadingAnimation from './loading_animations/loading_animation';
+import { serverGraphQL } from '../../utils/gql_applolo';
+import { GET_IMAGES_SETTINGS } from '../../utils/graphql_helpers';
+import { useAuthStore, useSettingsStore } from '../../utils/store';
+import type { SettingsImagesQuery } from '../../generated/graphql';
+import LoadingAnimation from '../loading_animations/loading_animation';
+import { testAuthAction } from './actions';
 
 interface AuthLoaderProps {
     children: React.ReactNode;
 }
 
-const DynamicSessionTimeoutDialog = dynamic(() => import('./session_timeout_dialog'));
+const DynamicSessionTimeoutDialog = dynamic(() => import('../session_timeout_dialog'));
 
 export default function AuthLoader({ children }: AuthLoaderProps) {
     const path = usePathname();
@@ -28,7 +28,7 @@ export default function AuthLoader({ children }: AuthLoaderProps) {
 
         const getData = async () => {
             const [authResponse, imagesResponse] = await Promise.allSettled([
-                API.GET("/api/test-auth/"),
+                testAuthAction(),
                 serverGraphQL<SettingsImagesQuery>(GET_IMAGES_SETTINGS)
             ]);
 
@@ -42,7 +42,7 @@ export default function AuthLoader({ children }: AuthLoaderProps) {
                 });
             }
     
-            if (authResponse.status === "fulfilled" && authResponse.value.data) {
+            if (authResponse.status === "fulfilled" && authResponse.value.success) {
                 const authData = authResponse.value.data;
                 setCredentials({
                     isLoading: false,

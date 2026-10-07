@@ -54,7 +54,7 @@ async function getOrgFiredMembersGrid(track: string, safe: boolean = false): Pro
     };
     
 
-    const rows: GridRowsProp = (membersRes.data as unknown as (typeof membersRes.data)[])?.map((member) => {
+    const rows: GridRowsProp = (membersRes.data)?.map((member) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const row: any = {
             id: member?.code,

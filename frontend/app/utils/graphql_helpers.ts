@@ -34,17 +34,6 @@ export const EDITABLE_FIELDS = print(gql`
     }
 `);
 
-export const GET_ALL_SETTINGS = print(gql`
-    query GetAllSettings{
-      allSettings {
-        siteImage
-        heroImage
-        isRegisterEnabled
-        organizerCanEdit
-      }
-    }
-`);
-
 export const CAN_REGISTER = print(gql`
   query SeeCanRegister{
     canRegister

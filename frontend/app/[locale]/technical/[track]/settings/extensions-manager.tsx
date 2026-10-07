@@ -3,8 +3,8 @@
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 
+import { saveExtenstionsAction } from './actions';
 import { useTranslations } from 'next-intl';
-import API from '@/app/utils/api.client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -41,11 +41,9 @@ export default function ExtensionsManager({ initialExtensions }: Props) {
     const handleSave = async () => {
         setIsSaving(true);
         toast.promise(async () => {
-            const { response } = await API.PUT('/api/technical/extension/', {
-                body: { extensions },
-            });
+            const { success } = await saveExtenstionsAction(extensions);
 
-            if (response.ok) {
+            if (success) {
                 return await Promise.resolve();
             } else {
                 return await Promise.reject();

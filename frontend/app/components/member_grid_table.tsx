@@ -37,13 +37,13 @@ import FilterListIcon from '@mui/icons-material/FilterList';
 import CancelIcon from '@mui/icons-material/Cancel';
 import SearchIcon from '@mui/icons-material/Search';
 
+import { updateMemberFromOrgAction, updateMemberFromTechAction } from '../utils/api_utils';
 import { AttendanceStatus, MemberStatus } from '../utils/api_types_helper';
 import useWebSocket, { ReadyState } from "react-use-websocket";
 import LocaledTextField from './localed_textField';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import API from '../utils/api.client';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 
@@ -290,19 +290,16 @@ export default function MembersGridTable({ rows, columns, columnGroupingModel, t
         const isAttendance: boolean = Object.values(AttendanceStatus).includes(changedValue);
         const hasExcuse: boolean = changedKey.endsWith("_excuse");
 
-        const { response } = await
-            API.POST(`/api/organizer/members/{track_name}/`, {
-                params: { path: { track_name: track } },
-                body: {
-                    code: newRow.code,
-                    field: changedKey.replace(hasExcuse ? "_excuse" : "_date", '').replace("_by", ''),
-                    value: hasExcuse ? newRow[changedKey.replace("_excuse", "_date")] : changedValue,
-                    type: isAttendance || hasExcuse ? "attendance" : "data",
-                    excuse: hasExcuse ? newRow[changedKey] : null
-                }
-            });
+        const { success } = await updateMemberFromOrgAction(
+            track,
+            newRow.code,
+            changedKey.replace(hasExcuse ? "_excuse" : "_date", '').replace("_by", ''),
+            hasExcuse ? newRow[changedKey.replace("_excuse", "_date")] : changedValue,
+            isAttendance || hasExcuse ? "attendance" : "data",
+            hasExcuse ? newRow[changedKey] : null
+        )
 
-        if (response.ok) {
+        if (success) {
             return await Promise.resolve(newRow);
         }
         return await Promise.reject(oldRow);
@@ -320,21 +317,18 @@ export default function MembersGridTable({ rows, columns, columnGroupingModel, t
         const taskID = parseInt(changedKey?.replace("task_deg_", '').replace('task_notes_', '').replace("task_deg_", ''));
         const changedField = changedKey.includes('deg_') ? "degree" : "notes";
 
-        const { response } = await
-            API.PUT(`/api/technical/members/{track_name}/with-tasks/`, {
-                params: { path: { track_name: track } },
-                body: {
-                    code: newRow.code,
-                    task_id: taskID,
-                    field: changedField,
-                    value: changedValue,
-                }
-            });
+        const res = await updateMemberFromTechAction(
+            track,
+            newRow.code,
+            taskID,
+            changedField,
+            changedValue
+        );
 
-        if (response.ok) {
+        if (res.success) {
             toast.success(tr('saved'));
             return await Promise.resolve(newRow);
-        } else if (response.status === 404) {
+        } else if (res.status === 404) {
             toast.error(tr("no_member_task"));
             return await Promise.reject(oldRow);
         }

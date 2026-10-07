@@ -31,7 +31,6 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
-USE_DOCKER = True
 
 ALLOWED_HOSTS = (
     "localhost",
@@ -117,12 +116,17 @@ GRAPHENE = {
 ROOT_URLCONF = "BdayaTeam.urls"
 AUTH_USER_MODEL = "core.BdayaUser"
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-EMAIL_HOST = os.getenv("EMAIL_HOST")
-EMAIL_PORT = os.getenv("EMAIL_PORT")
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
-EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        # "OPTIONS": {
+        #     "host": os.getenv("EMAIL_HOST"),
+        #     "use_tls": True,
+        #     "username": os.getenv("EMAIL_HOST_USER"),
+        #     "password": os.getenv("EMAIL_HOST_PASSWORD")
+        # }
+    }
+}
 
 VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY")
 VAPID_ADMIN_EMAIL = os.getenv("VAPID_ADMIN_EMAIL")
@@ -332,19 +336,19 @@ BOLT_COMPRESSION = False
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = (
     "https://localhost",
+    "https://localhost:8443",
     "https://localhost:3000",
     "https://localhost:8000",
     "http://localhost:8000",
-    "https://nginx",
     "https://twist-raid-family-responsibility.trycloudflare.com",
 )
 
 CSRF_TRUSTED_ORIGINS = (
     "https://localhost",
+    "https://localhost:8443",
     "https://localhost:3000",
     "https://localhost:8000",
     "http://localhost:8000",
-    "https://nginx",
     "https://twist-raid-family-responsibility.trycloudflare.com",
 )
 CSRF_COOKIE_HTTPONLY = True

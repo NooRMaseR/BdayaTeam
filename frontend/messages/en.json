@@ -316,6 +316,8 @@
         "signed": "Signed successfully",
         "notSigned": "Something went wrong",
         "submited": "Submitted Tasks",
+        "addLink": "add link",
+        "addImages": "Add Images",
         "sub": "Submission",
         "late": "Late {time}",
         "onTime": "Early {time}",
@@ -325,7 +327,8 @@
         "submiting": "Submitting....",
         "submitTask": "Submit Task",
         "fileNotAllowed": "File Not Allowed",
-        "bigFile": "Files are larger than {size}!!"
+        "bigFile": "Files are larger than {size}!!",
+        "acceptTasks": "Accept tasks from members after expiration"
     },
     "membersPage": {
         "profile": "Profile",

@@ -1,19 +1,15 @@
 'use client';
 
 import LocaledTextField from '@/app/components/localed_textField';
-import { revalidateTracks } from '@/app/utils/api_utils';
+import { addTrackAction, type TrackCreate } from './actions';
 import GroupTitled from '@/app/components/group_titled';
-import type { paths } from '@/app/generated/api_types';
 import FilePicker from '@/app/components/file_picker';
 import { useTranslations } from 'next-intl';
 import BodyM from '@/app/components/bodyM';
 import { useForm } from 'react-hook-form';
 import Button from '@mui/material/Button';
-import API from '@/app/utils/api.client';
 import { useState } from 'react';
 import { toast } from 'sonner';
-
-type TrackCreate = paths['/api/tracks/']['post']['requestBody']['content']['application/x-www-form-urlencoded'];
 
 export default function AddTrackPage() {
     const { register, handleSubmit, setError, setValue, formState: { errors } } = useForm<TrackCreate>();
@@ -22,7 +18,6 @@ export default function AddTrackPage() {
     const [isLoading, setIsloading] = useState<boolean>(false);
     const validFields = ["name", "en_description", "ar_description", "prefix", 'image'] as const;
     const tr = useTranslations('createTrackPage');
-
 
     const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
@@ -36,26 +31,27 @@ export default function AddTrackPage() {
     const onSubmit = (data: TrackCreate) => {
         setIsloading(true);
         toast.promise(async () => {
-            const { response, error } = await API.POST("/api/tracks/", {
-                body: {
-                    name: data.name,
-                    prefix: data.prefix,
-                    en_description: data.en_description,
-                    ar_description: data.ar_description,
-                    image: trackFormImage as unknown as string
-                },
-                bodySerializer(body) {
-                    const formData = new FormData();
-                    if (body.image) formData.set("image", body.image);
-                    formData.set("name", body.name);
-                    formData.set("en_description", body.en_description);
-                    formData.set("ar_description", body.ar_description);
-                    formData.set("prefix", body.prefix);
-                    return formData;
-                }
-            });
+            // const { response, error } = await API.POST("/api/tracks/", {
+            //     body: {
+            //         name: data.name,
+            //         prefix: data.prefix,
+            //         en_description: data.en_description,
+            //         ar_description: data.ar_description,
+            //         image: trackFormImage as unknown as string
+            //     },
+            //     bodySerializer(body) {
+            //         const formData = new FormData();
+            //         if (body.image) formData.set("image", body.image);
+            //         formData.set("name", body.name);
+            //         formData.set("en_description", body.en_description);
+            //         formData.set("ar_description", body.ar_description);
+            //         formData.set("prefix", body.prefix);
+            //         return formData;
+            //     }
+            // });
+            const res = await addTrackAction(data, trackFormImage as unknown as string);
 
-            if (response.ok) {
+            if (res.success) {
                 setValue("name", '');
                 setValue("en_description", '');
                 setValue("ar_description", '');
@@ -64,8 +60,8 @@ export default function AddTrackPage() {
                 setTrackPreviewImage(null);
                 return await Promise.resolve(data.name);
             } else {
-                if (response.status === 400) {
-                    Object.entries(error || {}).forEach(e => {
+                if (res.status === 400) {
+                    Object.entries(res.error || {}).forEach(e => {
                         const key = e[0] as keyof TrackCreate;
                         const value = e[1] as unknown as string;
                         
@@ -76,7 +72,7 @@ export default function AddTrackPage() {
                         }
                     });
                 }
-                return await Promise.reject(error);
+                return await Promise.reject(res.error);
             }
         },
             {
@@ -84,7 +80,6 @@ export default function AddTrackPage() {
                 success: (track) => tr('success', {track}),
                 error: tr('error'),
                 finally() {
-                    revalidateTracks();
                     setIsloading(false);
                 },
             }

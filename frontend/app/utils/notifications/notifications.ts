@@ -1,4 +1,4 @@
-import API from "./api.client";
+import { subscribeAction } from "./actions";
 
 function urlBase64ToUint8Array(base64String: string) {
     const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -34,13 +34,7 @@ export async function subscribeToPush() {
 
     const subJSON = subscription.toJSON();
 
-    if (subJSON.endpoint && subJSON.keys) {
-        await API.POST("/api/notifications/subscribe/", {
-            body: {
-                endpoint: subJSON.endpoint,
-                auth: subJSON.keys.auth,
-                p256dh: subJSON.keys.p256dh
-            }
-        });
+    if (subJSON.endpoint && subJSON.keys && subJSON.keys.auth && subJSON.keys.p256dh) {
+        await subscribeAction(subJSON.endpoint, subJSON.keys.auth, subJSON.keys.p256dh);
     }
 }

@@ -19,4 +19,8 @@ export type GetMemberGridType = {
     groupModel: GridColumnGroupingModel
 }
 
+export type RequestActionResult<T> =
+    | { success: true; data: T }
+    | { success: false; status: number; error: any; retryAfter?: number }
+
 export type LocaleOptions = 'en' | 'ar';

@@ -1,8 +1,9 @@
 from django_bolt.auth import DjangoCacheRevocation, create_token_pair
 from imagekit.models.fields.files import ProcessedImageFieldFile
 from phonenumber_field.phonenumber import PhoneNumber
-from django.http import HttpResponse
+from django.db.models.fields.files import FieldFile
 from core.models import BdayaUser
+from django_bolt import Response
 from django.conf import settings
 from typing import Any, Literal
 from compression import zstd
@@ -66,7 +67,7 @@ def encode_compress(data: Any, compress_level: int = 5) -> bytes:
     encoded_data = serializer_encoder.encode(data)
     return zstd.compress(encoded_data, compress_level)
 
-def wrap_compressed_http_response(body: bytes, encoding: SupportedEncodings = 'zstd') -> HttpResponse:
+def wrap_compressed_http_response(body: bytes, encoding: SupportedEncodings = 'zstd') -> Response:
     """a temporary wrapper for creating an `HttpResponse` with prober `Content-Encoding` header
 
     Args:
@@ -74,18 +75,16 @@ def wrap_compressed_http_response(body: bytes, encoding: SupportedEncodings = 'z
         encoding (SupportedEncodings, optional): the encoding to add to the header. Defaults to 'zstd'.
 
     Returns:
-        HttpResponse: the final response
+        Response: the final response
     """
-    response =  HttpResponse(body, content_type=JSON_CONTENT_TYPE)
-    response['Content-Encoding'] = encoding
-    return response
+    return Response(body, headers={"Content-Encoding": encoding})
 
 def _enc_hook(obj) -> str:
     if isinstance(obj, PhoneNumber):
         return obj.as_e164
     elif isinstance(obj, Enum):
         return str(obj)
-    elif isinstance(obj, ProcessedImageFieldFile):
+    elif isinstance(obj, (ProcessedImageFieldFile, FieldFile)):
         return obj.url
     
     raise TypeError(f"Object of Type {type(obj)} is not a json serializer")

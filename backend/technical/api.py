@@ -6,7 +6,7 @@ from notifications.tasks import send_notification_to_track_members, send_notific
 
 from member.serializers import MemberTechnicalMSGSerializer, RecivedTaskMSGSerializer
 from member.models import AllowedTrackFileExtention, Member, ReciviedTask
-from member.caches import member_profile_cache_key
+from member.caches import member_profile_cache_key, tasks_cache_key
 
 from .models import MemberTechEditType, Task, TaskImage
 from .serializers import TaskMSGSerializer, TrackExtenstionsSerializer
@@ -94,7 +94,7 @@ async def tech_get_all(request: Request):
     await cache.aset(technical_tasks_cache_key(TRACK.name), encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
 
-@bolt.post("/tasks/", status_code=201, response_model=TaskMSGSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
+@bolt.post("/tasks/", status_code=201, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
 async def add_task(request: Request, payload: Annotated[TaskCreateRequestMSG, Form()]):
     "create a task"
     
@@ -130,8 +130,14 @@ async def add_task(request: Request, payload: Annotated[TaskCreateRequestMSG, Fo
         url=f"/member/{TRACK.name}/tasks/{created_task.pk}"
     )
     
-    cache.delete(technical_tasks_cache_key(TRACK.name))
-    cache.delete_pattern(f"member_tasks:t{TRACK.name}*") # type: ignore
+    members_ids = Member.objects.filter(track=TRACK).values_list("bdaya_user_id", flat=True)
+    
+    await cache.adelete_many(
+        [
+            technical_tasks_cache_key(TRACK.name),
+            *[tasks_cache_key(TRACK.name, idx) async for idx in members_ids]
+        ]
+    )
     return Response(status_code=status.HTTP_201_CREATED)
 
 @bolt.get("/tasks/{task_id}/", response_model=TaskMSGSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnicalOrMember])
@@ -140,7 +146,7 @@ async def get_one_task(task_id: int):
     
     CACHE_KEY = task_view_cache_key(task_id)
     if cached := await cache.aget(CACHE_KEY):
-        return HttpResponse(cached, content_type=JSON_CONTENT_TYPE)
+        return Response(cached)
 
     try:
         data = await (
@@ -155,9 +161,19 @@ async def get_one_task(task_id: int):
     except Task.DoesNotExist:
         raise NotFound(detail=f"Task with id {task_id} does not exists")
     
-    encoded_data = TaskMSGSerializer.from_model(data).encode()
+    encoded_data = TaskMSGSerializer(
+        id=data.pk,
+        task_number=data.task_number,
+        created_at=data.created_at,
+        expires_at=data.expires_at,
+        description=data.description,
+        expired=data.expired, # type: ignore
+        images=[image.image.url for image in data.images.all()], # type: ignore
+        links=data.links, # type: ignore
+        can_recive_tasks_after_expiration=data.can_recive_tasks_after_expiration
+    ).encode()
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
-    return HttpResponse(encoded_data, content_type=JSON_CONTENT_TYPE)
+    return Response(encoded_data)
 
 
 @bolt.put('/tasks/{task_id}/', status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
@@ -270,7 +286,13 @@ async def get_recived_tasks_from_members(request: Request, task_id: int):
         )
     )
     
-    encoded_data = encode_compress(await RecivedTaskMSGSerializer.afrom_models(tasks))
+    data: list[RecivedTaskMSGSerializer] = []
+    async for task in tasks:
+        task_to_add = RecivedTaskMSGSerializer.from_model(task)
+        task_to_add.task.images = [image.image.url for image in task.task.images.all()] # type: ignore
+        data.append(task_to_add)
+    
+    encoded_data = encode_compress(data)
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
 

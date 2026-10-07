@@ -52,4 +52,4 @@ USER appuser
 
 EXPOSE 3000
 
-CMD ["bun", "run", "alone:docker", "-H", "0.0.0.0"]
+CMD ["bun", "--bun", "run", "alone:docker", "-H", "0.0.0.0"]

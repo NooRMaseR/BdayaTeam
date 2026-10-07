@@ -1,3 +1,5 @@
+import sys
+
 from core.auth import JWT_COOKIES_AUTH
 from core.permissions import (
     IsOrganizer,
@@ -45,6 +47,7 @@ from datetime import date
 from django_bolt import BoltAPI, IsAuthenticated, Request, Response, status
 from django_bolt.exceptions import Forbidden, NotFound, BadRequest
 from django_bolt.param_functions import Form
+import logging
 
 bolt = BoltAPI(
     prefix="/api/organizer/",
@@ -53,6 +56,7 @@ bolt = BoltAPI(
     django_middleware=settings.BOLT_MIDDLEWARE,
 ) 
 
+logger = logging.getLogger("organizer")
 
 def move_member_to_another_track(code: str, current_track: str, move_to_track: str) -> None:
     from core.api import create_member_transaction
@@ -342,27 +346,37 @@ async def get_settings():
     await cache.aset(SETTINGS_CACHE_KEY, data, DEFAULT_CACHE_DURATION)
     return data
 
-@bolt.put("/settings/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsOrganizer])
+@bolt.put("/settings/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsOrganizer])
 async def update_settings(request: Request, payload: Annotated[UpdateSettingsRequestMSG, Form()]): # type: ignore
     "update the site settings"
-
+    
+    logger.warning(request.context)
+    print(request.context, file=sys.stderr)
+    
     @sync_to_async
     def safe_update_settings() -> None:
+        logger.warning(request.context)
+        print(request.context, file=sys.stderr)
         obj = SiteSetting.get_solo()
+        requires_save: set[str] = set()
 
-        if request.context['auth_claims']['is_superuser'] and payload.is_register_enabled != None:
+        if request.context['is_superuser'] and payload.is_register_enabled != None:
             obj.is_register_enabled = payload.is_register_enabled
+            requires_save.add("is_register_enabled")
 
         if payload.organizer_can_edit != None:
             obj.organizer_can_edit = payload.organizer_can_edit  # type: ignore
+            requires_save.add("organizer_can_edit")
 
         if payload.site_image:
             obj.site_image = payload.site_image.file  # type: ignore
+            requires_save.add("site_image")
 
         if payload.hero_image:
             obj.hero_image = payload.hero_image.file  # type: ignore
+            requires_save.add("hero_image")
 
-        obj.save()
+        obj.save(update_fields=requires_save)
 
     await safe_update_settings()
     cache.delete(SETTINGS_CACHE_KEY)

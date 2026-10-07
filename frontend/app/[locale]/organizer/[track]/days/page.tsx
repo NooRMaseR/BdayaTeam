@@ -1,8 +1,8 @@
 import { getTranslations } from 'next-intl/server';
-import Days from '@/app/components/day_card';
 import BodyM from '@/app/components/bodyM';
 import API from '@/app/utils/api.server';
 import type { Metadata } from 'next';
+import Days from './day_card';
 
 export async function generateMetadata(): Promise<Metadata> {
     const tr = await getTranslations("trackPage");

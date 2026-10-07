@@ -6,6 +6,8 @@ import { getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
 import RegisterForm from './form';
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> { 
   const tr = await getTranslations('registerPage');
 

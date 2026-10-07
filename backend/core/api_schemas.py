@@ -55,7 +55,7 @@ class RegisterResponseMSG(msgspec.Struct):
     email: Email
     name: str
 
-class TestAuthResponseMSG(msgspec.Struct):    
+class TestAuthResponseMSG(msgspec.Struct, gc=False):    
     username: str
     role: models.UserRole
     is_admin: bool
@@ -68,3 +68,6 @@ class TrackCreateRequestMSG(msgspec.Struct):
     en_description: str
     ar_description: str
     image: UploadFile
+
+class DetailError(msgspec.Struct, gc=False):
+    detail: str

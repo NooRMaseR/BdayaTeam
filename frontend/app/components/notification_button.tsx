@@ -2,7 +2,7 @@
 
 import Button from "@mui/material/Button";
 import { useEffect, useReducer } from "react";
-import { subscribeToPush } from "@/app/utils/notifications"; 
+import { subscribeToPush } from "@/app/utils/notifications/notifications"; 
 
 type NotificationState = {
   isSupported: boolean;

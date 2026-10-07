@@ -27,7 +27,7 @@ services:
   bolt:
     build:
       context: ./backend
-      # dockerfile: Dockerfile.dev
+      dockerfile: Dockerfile.dev
     image: localhost/bdayateam/backend:latest
     env_file:
       - ./backend/.env
@@ -35,9 +35,8 @@ services:
       - backend_media:/app/media_files
       - backend_static:/app/static_files
       - ./backend/backups:/app/backups
-      # - ./backend:/app #! dev only
+      - ./backend:/app #! dev only
       # - /app/.venv
-      # - /app/__pycache__
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost/api/health/ || exit 1"]
       interval: 30s
@@ -66,6 +65,8 @@ services:
     env_file:
       - ./backend/.env
     command: ["uv", "run", "--no-dev", "manage.py", "run_huey"]
+    volumes:
+      - ./backend:/app #! debug only
     develop:
       watch:
         - action: sync+restart
@@ -104,6 +105,8 @@ services:
     env_file:
       - ./backend/.env
     command: ["uv", "run", "--no-dev", "daphne", "-b", "0.0.0.0", "-p", "8001", "BdayaTeam.asgi:application"]
+    volumes:
+      - ./backend:/app #! debug only
     depends_on:
       db:
         condition: service_healthy
@@ -157,12 +160,13 @@ services:
         hard: 65535
     ports:
       - "8080:80"
-      - "443:443"
+      - "8443:443/tcp"
+      - "8443:443/udp"
     volumes:
       - ./nginx_main.conf:/etc/nginx/nginx.conf:ro
       - ./nginx_teamBdaya_docker.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./backend/localhost+1-key.pem:/etc/nginx/ssl/localhost+1-key.pem:ro
-      - ./backend/localhost+1.pem:/etc/nginx/ssl/localhost+1.pem:ro
+      - ./backend/localhost+2-key.pem:/etc/nginx/ssl/localhost+2-key.pem:ro
+      - ./backend/localhost+2.pem:/etc/nginx/ssl/localhost+2.pem:ro
       - backend_static:/app/static_files:ro
       - backend_media:/app/media_files:ro
       - nextjs_static:/usr/share/nginx/nextjs_static:ro

@@ -1,13 +1,12 @@
 from django.utils.translation import gettext_lazy as _
+from django_bolt import Middleware, Request, Response
 from django.contrib.auth.models import AnonymousUser
 from channels.middleware import BaseMiddleware
-from django_bolt import Middleware, Request
 from asgiref.sync import async_to_sync
 from django.http import SimpleCookie
 from django.conf import settings
 from .models import BdayaUser
 from utils import STORE
-from typing import Any
 import tracemalloc
 import time
 import jwt
@@ -23,7 +22,7 @@ async def get_user_from_token(raw_token: str) -> BdayaUser | AnonymousUser:
             algorithms=['HS256'],
         )
         
-        if payload.get("token_type") != "access":
+        if payload.get("typ") == "refresh":
             return AnonymousUser()
         
         jti = payload.get("jti")
@@ -95,7 +94,7 @@ class JWTSocketMiddleware(BaseMiddleware):
         return await super().__call__(scope, receive, send)
 
 class TrackMemoryMiddleware(Middleware):
-    async def process_request(self, request: Request) -> Any:
+    async def process_request(self, request: Request) -> Response:
         tracemalloc.start()
         pre_snap = tracemalloc.take_snapshot()
         response = await self.get_response(request)
@@ -112,7 +111,7 @@ class TrackMemoryMiddleware(Middleware):
         return response
 
 class TrackTimeMiddleware(Middleware):
-    async def process_request(self, request: Request) -> Any:
+    async def process_request(self, request: Request) -> Response:
         start = time.perf_counter()
         response = await self.get_response(request)
         total = round(time.perf_counter() - start, 4)

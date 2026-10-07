@@ -6,11 +6,11 @@ import Paper from '@mui/material/Paper';
 
 import UploadMemberTaskFiles from '@/app/components/upload_member_task_files';
 import LocaledTextField from '@/app/components/localed_textField';
+import { editTaskAction, type TaskMemberSend } from './actions';
 import type { components } from '@/app/generated/api_types';
 import { useForm, useWatch } from 'react-hook-form';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
-import API from '@/app/utils/api.client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -19,8 +19,6 @@ type TaskActionsProps = {
     track_name: string;
     extensions: components['schemas']['TrackExtenstionsSerializer']['extensions']
 }
-
-type TaskMemberSend = components['schemas']['RecivedTaskMSGSerializer'] & { files?: string[] };
 
 export default function TaskEditForm({ task, track_name, extensions }: TaskActionsProps) {
     const [isLoading, setIsloading] = useState<boolean>(false);
@@ -48,7 +46,6 @@ export default function TaskEditForm({ task, track_name, extensions }: TaskActio
         }
 
         Array.from(newFiles).forEach(f => dt.items.add(f));
-
         setValue('files', dt.files as unknown as string[], { shouldValidate: true });
 
         e.target.value = '';
@@ -72,25 +69,13 @@ export default function TaskEditForm({ task, track_name, extensions }: TaskActio
     const sendTaskRequest = (data: TaskMemberSend) => {
         setIsloading(true);
 
-        const promise = API.PUT('/api/member/edit-task/{sent_task_id}/', {
-            params: { path: { sent_task_id: task.id } },
-            body: {
-                notes: data.notes ?? '',
-                files: data.files ? Array.from(data.files) : []
-            },
-            bodySerializer(body) {
-                if (body) {
-                    const fd = new FormData();
-                    if (body.notes) fd.append('notes', body.notes);
-    
-                    if (body.files && body.files.length > 0) {
-                        (body.files as unknown as string[]).forEach(f => fd.append('files', f));
-                    }
-
-                    return fd;
-                }
+        const promise = async () => {
+            const res = await editTaskAction(data, task.id);
+            if (res.success) {
+                return await Promise.resolve();
             }
-        });
+            return await Promise.reject(res.error);
+        }
 
         toast.promise(promise, {
             loading: tr('submiting'),
@@ -99,7 +84,7 @@ export default function TaskEditForm({ task, track_name, extensions }: TaskActio
                 return tr('taskSub');
             },
             error(error) {
-                if (error.response.status === 415) {
+                if (error.status === 415) {
                     return error.error.detail;
                 }
                 return tr("taskSubError");

@@ -18,12 +18,12 @@ import List from '@mui/material/List';
 import Box from '@mui/material/Box';
 
 import { useAuthStore, useSettingsStore } from '@/app/utils/store';
+import { logoutAction, unsubscribeAction } from './actions';
 import { Link, useRouter } from '@/i18n/navigation';
-import LanguageSwitcher from './language_switcher';
-import { getHomeUrl } from "../utils/api.client";
+import LanguageSwitcher from '../language_switcher';
+import { getHomeUrl } from "../../utils/api.client";
 import { useTranslations } from 'next-intl';
-import ThemeSwitcher from './themeSwitcher';
-import API from '@/app/utils/api.client';
+import ThemeSwitcher from '../themeSwitcher';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import Image from 'next/image';
@@ -78,10 +78,7 @@ async function performSecureLogout() {
       
       if (subscription) {
         
-        await API.POST("/api/notifications/unsubscribe/", {
-          body: { endpoint: subscription.endpoint }
-        });
-
+        await unsubscribeAction(subscription.endpoint);
         await subscription.unsubscribe();
       }
     }
@@ -112,8 +109,8 @@ export default function Header() {
 
   const logoutF = async () => {
     await performSecureLogout();
-    const { response } = await API.GET("/api/logout/");
-    if (response.ok) {
+    const res = await logoutAction();
+    if (res.success) {
       logout();
       closeLogoutConf();
       router.replace("/login");

@@ -6,7 +6,7 @@ import BodyM from "@/app/components/bodyM";
 import type { Metadata } from "next";
 import ResetAll from "./reset_all";
 
-export const dynamic = "force-dynamic";
+// export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
     const [tr, res] = await Promise.all(

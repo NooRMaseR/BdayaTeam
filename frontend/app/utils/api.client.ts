@@ -1,13 +1,7 @@
-import createClient, { type MiddlewareCallbackParams, type Middleware } from "openapi-fetch";
-import type { paths } from "@/app/generated/api_types";
+import type { MiddlewareCallbackParams } from "openapi-fetch";
 import { getAuthCookies } from "./gql_applolo";
 import type { UserAuth } from "./store";
 import { toast } from "sonner";
-
-const API = createClient<paths>({
-    baseUrl: process.env.NEXT_PUBLIC_API_URL,
-    credentials: "include"
-});
 
 export async function refreshToken(options: MiddlewareCallbackParams & {
     response: Response;
@@ -36,10 +30,10 @@ export async function refreshToken(options: MiddlewareCallbackParams & {
 
             newCookies.forEach(cookie => {
                 const [keyValue] = cookie.split(';');
-                const [key, value] = keyValue.split('=');
+                const [key, value] = keyValue!.split('=');
 
-                if (key.trim() === 'access_token') {
-                    newAccessToken = value.trim();
+                if (key!.trim() === 'access_token') {
+                    newAccessToken = value!.trim();
                 }
 
                 const regex = new RegExp(`(?:^|;\\s*)${key}=[^;]*`);
@@ -71,21 +65,6 @@ export async function refreshToken(options: MiddlewareCallbackParams & {
 }
 
 
-const middleware: Middleware = {
-    onResponse: refreshToken,
-    onRequest: async (options) => {
-        const { csrf } = await getAuthCookies();
-
-        if (csrf)
-            options.request.headers.set("X-CSRFToken", csrf);
-        return options.request;
-    },
-}
-
-// eslint-disable-next-line react-hooks/rules-of-hooks
-API.use(middleware);
-
-
 export function getHomeUrl(user: UserAuth['user']): string {
     return user?.role === "member" || user?.role === 'technical' ? `/${user?.role}/${user?.track?.name}` : `/${user?.role}`;
 }
@@ -106,9 +85,9 @@ export function validateTaskFiles(e: React.ChangeEvent<HTMLInputElement, HTMLInp
     if (!filesList || filesList.length === 0) return onChange(e);
     for (let i = 0; i < filesList.length; i++) {
         const file = filesList[i];
-        const parts = file.name.split('.');
+        const parts = file!.name.split('.');
 
-        let ext = parts[parts.length - 1].toLowerCase();
+        let ext = parts[parts.length - 1]!.toLowerCase();
         if (ext === "jpeg") ext = "jpg";
 
         if (extensions && !extensions.includes(ext)) {
@@ -116,7 +95,7 @@ export function validateTaskFiles(e: React.ChangeEvent<HTMLInputElement, HTMLInp
             e.target.value = '';
             return;
         };
-        totalSize += file.size;
+        totalSize += file!.size;
     };
 
     totalSize = totalSize / 1024 / 1024;
@@ -127,5 +106,3 @@ export function validateTaskFiles(e: React.ChangeEvent<HTMLInputElement, HTMLInp
     }
     return onChange(e);
 }
-
-export default API;

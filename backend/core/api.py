@@ -1,12 +1,14 @@
 from member.models import Member
+from organizer.caches import fired_members_by_organizer_cache_key, members_by_organizer_cache_key
 from organizer.models import SiteSetting
 from organizer.serializers import SiteSettingsImagesMSGSerializer
+from technical.caches import members_by_technicals_cache_key
 
 from .serializers import TrackMSGSerializer, TrackNameOnlyMSGSerializer
 from .permissions import IsOrganizer, IsSuperUser, JWTCookiesAuthentication
 from .models import BdayaUser, Track, TrackCounter, UserRole
 from .tasks import delete_all_tracks, send_member_email
-from .caches import TRACKS_CACHE_KEY, track_cache_key
+from .caches import TRACKS_CACHE_KEY, test_auth_key, track_cache_key
 from .auth import JWT_COOKIES_AUTH
 from . import api_schemas
 
@@ -23,7 +25,6 @@ from utils import DEFAULT_CACHE_DURATION, STORE, JSON_CONTENT_TYPE, generate_jwt
 from asgiref.sync import sync_to_async
 from typing import Annotated
 import asyncio
-import jwt
 
 from django_bolt.exceptions import BadRequest, NotFound, InternalServerError
 from django_bolt.health import register_health_checks, add_health_check
@@ -81,7 +82,7 @@ add_health_check(database_check)
 add_health_check(redis_check)
 
 
-@bolt.post("/login/", tags=['Auth'], response_model=api_schemas.LoginResponseMSG)
+@bolt.post("/login/", tags=['Auth'], response_model={200:api_schemas.LoginResponseMSG, 400: api_schemas.DetailError})
 async def login(request: Request, body: api_schemas.LoginRequestMSG):
     """Login
     
@@ -133,24 +134,6 @@ async def logout(request: Request):
     this endpoint is also stores the token in the `revokation store`
     """
     print(request.context)
-    # token = request.cookies.get('access_token')
-    # if not token:
-    #     token = request.headers.get("authorization")
-    #     if token:
-    #         token = token.split(' ')[1]
-    
-    # if token:
-    #     try:
-    #         payload = jwt.decode(token, options={"verify_signature": False})
-            
-    #         jti = payload.get("jti")
-    #         exp = payload.get("exp")
-            
-    #         if jti and exp:
-    #             await STORE.revoke(jti=jti, exp=exp)
-                
-    #     except jwt.DecodeError:
-    #         pass
     
     response = Response(status_code=204) \
     .delete_cookie("csrftoken") \
@@ -191,7 +174,13 @@ async def register(payload: api_schemas.RegisterRequestMSG):
 
     tokens = generate_jwts_for_user(user)
     
-    cache.delete_pattern("*member*") # type: ignore
+    await cache.adelete_many(
+        [
+            members_by_organizer_cache_key(member.bdaya_user.track.name), # type: ignore
+            members_by_technicals_cache_key(member.bdaya_user.track.name), # type: ignore
+            fired_members_by_organizer_cache_key(member.bdaya_user.track.name), # type: ignore
+        ]
+    )
     
     data = api_schemas.RegisterResponseMSG(
         code = member.code,
@@ -296,14 +285,18 @@ def create_member_transaction(payload: api_schemas.RegisterRequestMSG) -> Member
     except IntegrityError:
         raise ValueError("something went wrong, Please try again.")
 
-@bolt.get("/test-auth/", tags=['Auth'], auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated()])
-async def new_test_auth(request: Request) -> api_schemas.TestAuthResponseMSG:
+@bolt.get("/test-auth/", tags=['Auth'], response_model=api_schemas.TestAuthResponseMSG, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated()])
+async def test_auth(request: Request):
     """test authentication
     
     test if the user is authenticated and return the user `credentials`
     """
-    user: BdayaUser = request.user
+    CACHE_KEY = test_auth_key(request.context['user_id'])
     
+    if cached_data:= await cache.aget(CACHE_KEY):
+        return Response(cached_data)
+    
+    user: BdayaUser = request.user
     track: TrackNameOnlyMSGSerializer | None = None
     
     if not user.is_organizer:
@@ -311,13 +304,15 @@ async def new_test_auth(request: Request) -> api_schemas.TestAuthResponseMSG:
     
     settings = await sync_to_async(SiteSetting.get_solo)()
     
-    return api_schemas.TestAuthResponseMSG(
+    encoded_data = serializer_encoder.encode(api_schemas.TestAuthResponseMSG(
         username= user.username,
         is_admin= user.is_superuser,
         role= UserRole(user.role),
         track= track,
-        settings= SiteSettingsImagesMSGSerializer.from_model(settings),
-    )
+        settings= SiteSettingsImagesMSGSerializer.from_model(settings)
+    ))
+    await cache.aset(CACHE_KEY, encoded_data, 60 * 10)
+    return Response(encoded_data)
 
 
 @bolt.get("/tracks/", tags=['Track'], response_model=list[TrackMSGSerializer], validate_response=False)

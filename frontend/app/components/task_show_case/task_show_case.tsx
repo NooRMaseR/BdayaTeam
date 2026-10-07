@@ -14,11 +14,11 @@ import Paper from '@mui/material/Paper';
 
 import type { TransitionProps } from '@mui/material/transitions';
 import TaskShowButton from '@/app/components/task_show_button';
-import type { components } from '../generated/api_types';
-import LocaledTextField from './localed_textField';
+import type { components } from '../../generated/api_types';
+import { type SignTask, signTaskAction } from './actions';
+import LocaledTextField from '../localed_textField';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import API from '@/app/utils/api.client';
 import { toast } from 'sonner';
 import React from 'react';
 
@@ -34,8 +34,6 @@ export type TaskShowCaseProps = {
     onSuccess?: (signedId: number) => void;
     onClose: () => void;
 }
-
-type SignTask = components['schemas']['TaskSignRequestMSG'];
 
 const Transition = React.forwardRef(function Transition(
     props: TransitionProps & { children: React.ReactElement<unknown> },
@@ -77,13 +75,13 @@ export default function TaskShowCase({ open, task, onSuccess, onClose, editable 
             return;
         };
 
-        const submissionPromise = API.POST("/api/technical/tasks/{task_id}/recived/", {
-            params: { path: { task_id: task.id } },
-            body: dataToSend
-        }).then(({ response, error }) => {
-            if (!response.ok) throw error;
-            return response;
-        });
+        const submissionPromise = async () => {
+            const res = await signTaskAction(dataToSend, task.id);
+            if (res.success) {
+                return await Promise.resolve();
+            }
+            return await Promise.reject();
+        };
 
         toast.promise(submissionPromise, {
             loading: tr('signing'),
@@ -131,11 +129,11 @@ export default function TaskShowCase({ open, task, onSuccess, onClose, editable 
                 {/* Left Side (Media) */}
                 <div className="flex-1 p-4 sm:p-8 md:overflow-y-auto">
                     <Typography variant="h6" fontWeight="bold" sx={{ mb: 3 }} color="text.secondary">
-                        {tr('media')} ({task.files_url?.length || 0})
+                        {tr('media')} ({task.files?.length || 0})
                     </Typography>
 
                     <div className="flex flex-col gap-4 sm:gap-6">
-                        {task.files_url?.length ? task.files_url.map((file) => (
+                        {task.files?.length ? task.files.map((file) => (
                             <Paper key={file.id} elevation={0} className="border border-slate-200 overflow-hidden rounded-xl bg-white p-2">
                                 <TaskShowButton task_id={file.id} fileName={`File ${file.file_name ?? "unknown"}`} />
                             </Paper>

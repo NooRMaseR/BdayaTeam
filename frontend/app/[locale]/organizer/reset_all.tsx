@@ -11,7 +11,7 @@ import DialogContentText from '@mui/material/DialogContentText';
 import { useAuthStore } from '@/app/utils/store';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
-import API from '../../utils/api.client';
+import { resetAllAction } from './actions';
 import { toast } from 'sonner';
 import React from 'react';
 
@@ -56,11 +56,11 @@ export default function ResetAll() {
     const handleReset = () => {
         setIsLoading(true);
         toast.promise(async () => {
-            const { response } = await API.DELETE('/api/reset-all/');
-            if (response.ok) {
+            const res = await resetAllAction();
+            if (res.success) {
                 return await Promise.resolve();
             }
-            return await Promise.reject(response.status);
+            return await Promise.reject(res.status);
         }, {
             loading: tr('reseting'),
             success() {

@@ -9,11 +9,10 @@ import Dialog from '@mui/material/Dialog';
 import Button from '@mui/material/Button';
 
 import NavigationCard from '@/app/components/navigation_card';
-import { revalidateTracks } from '@/app/utils/api_utils';
 import { useAuthStore } from '@/app/utils/store';
 import { useRouter } from '@/i18n/navigation';
+import { deleteTrackAction } from './actions';
 import { useTranslations } from 'next-intl';
-import API from '@/app/utils/api.client';
 import { toast } from 'sonner';
 import React from 'react'
 
@@ -32,13 +31,11 @@ export default function DeleteTrack({ name }: DeleteTrackProps) {
     const performDeleteTrack = async () => {
         try {
             const success = await toast.promise<boolean>(async () => {
-                const { response } = await API.DELETE("/api/tracks/{track_name}/", {
-                    params: {path: {track_name: name}}
-                });
-                if (response.ok) {
+                const res = await deleteTrackAction(name);
+                if (res.success) {
                     return await Promise.resolve(true);
                 } else {
-                    return await Promise.reject(response.status);
+                    return await Promise.reject(res.status);
                 }
             },
                 {
@@ -53,7 +50,6 @@ export default function DeleteTrack({ name }: DeleteTrackProps) {
                 }
             ).unwrap();
             if (success) {
-                await revalidateTracks();
                 navigation.replace("/organizer");
             }
         } catch {

@@ -33,6 +33,8 @@ class Task(models.Model):
 
     def __str__(self) -> str:
         return f'Task #{self.task_number} for track {self.track}'
+    expired = None
+    images = None
     
 class TaskImage(models.Model):
     task = models.ForeignKey(Task, models.CASCADE, related_name="images")

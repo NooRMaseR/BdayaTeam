@@ -129,7 +129,7 @@ export default async function TaskViewPage({ params }: TaskViewProps) {
                         </Paper>
                     )}
 
-                    {allowForm && <DynamicTaskForm task={task} track_name={trackName} extensions={extensions?.extensions} />}
+                    {allowForm && <DynamicTaskForm task={task} track_name={trackName} extensions={extensions?.extensions ?? []} />}
                 </div>
             </div>
         </BodyM>

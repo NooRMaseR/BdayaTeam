@@ -316,6 +316,8 @@
         "signed": "تم التعليم",
         "notSigned": "حدث خطاً ما",
         "submited": "التاسكات المسلمه",
+        "addLink": "إضافة رابط",
+        "addImages": "إضافة صور",
         "sub": "تقديم",
         "late": "متأخر {time}",
         "onTime": "مبكر {time}",
@@ -325,7 +327,8 @@
         "submiting": "جار الارسال....",
         "submitTask": "ارسال التاسك",
         "fileNotAllowed": "الملف غير مسموح به",
-        "bigFile": "الملفات اكبر من {size}!!"
+        "bigFile": "الملفات اكبر من {size}!!",
+        "acceptTasks": "قبول تاسكات من الطلاب بعد انتهاء صلاحية التاسك"
     },
     "membersPage": {
         "profile": "البروفايل",

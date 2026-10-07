@@ -13,7 +13,7 @@ class TaskCreateRequestMSG(Serializer):
     images: list[UploadFile] = []
     can_recive_tasks_after_expiration: bool = False
     
-    @field_validator("expires_at", 'before') # type: ignore
+    @field_validator("expires_at", 'after') # type: ignore
     def validate_expires(cls, v) -> None:
         if v <= timezone.now():
             raise ValueError("expires_at cannot be in the past")

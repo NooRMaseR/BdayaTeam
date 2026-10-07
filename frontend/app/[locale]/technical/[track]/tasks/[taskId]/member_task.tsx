@@ -11,8 +11,8 @@ import Paper from '@mui/material/Paper';
 import List from '@mui/material/List';
 import Chip from '@mui/material/Chip';
 
-import type { MemberTaskItemProps, TaskShowCaseProps } from '@/app/components/task_show_case';
-import TaskShowCase from '@/app/components/task_show_case';
+import type { MemberTaskItemProps, TaskShowCaseProps } from '@/app/components/task_show_case/task_show_case';
+import TaskShowCase from '@/app/components/task_show_case/task_show_case';
 import { checkLateStatus } from "@/app/utils/dayjs.client";
 import { useLocale, useTranslations } from 'next-intl';
 import useWebSocket from 'react-use-websocket';

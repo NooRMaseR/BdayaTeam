@@ -119,7 +119,7 @@ export default async function TaskViewEditPage({ params }: TaskViewProps) {
                             </Typography>
                         </Paper>
                     )}
-                    {allowForm && <DynamicTaskEditForm task={task} track_name={trackName} extensions={extensions?.extensions} />}
+                    {allowForm && <DynamicTaskEditForm task={task} track_name={trackName} extensions={extensions?.extensions ?? []} />}
                 </div>
             </div>
         </BodyM>

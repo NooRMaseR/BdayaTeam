@@ -5,7 +5,7 @@ from utils import serializer_encoder
 from typing import Any, Self
 import msgspec
 
-class ExtraSerialization:
+class ExtraSerialization(msgspec.Struct):
     
     @classmethod
     def from_values(cls, model: dict[str, Any]) -> Self:
@@ -24,11 +24,11 @@ class ExtraSerialization:
         return serializer_encoder.encode(self)
     
         
-class TrackNameOnlyMSGSerializer(Serializer, ExtraSerialization):
+class TrackNameOnlyMSGSerializer(Serializer, ExtraSerialization, gc=False):
     id: int
     name: str
 
-class TrackMSGSerializer(TrackNameOnlyMSGSerializer):
+class TrackMSGSerializer(TrackNameOnlyMSGSerializer, gc=False):
     en_description: str
     ar_description: str
     image: str
@@ -36,4 +36,8 @@ class TrackMSGSerializer(TrackNameOnlyMSGSerializer):
     @field_validator('image', 'before')
     @classmethod
     def transform_image(cls, v):
-        return v.url
+        if isinstance(v, str):
+            return v
+        
+        return getattr(v, "url")
+        

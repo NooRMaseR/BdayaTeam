@@ -5,12 +5,12 @@ import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 
 import UploadMemberTaskFiles from '@/app/components/upload_member_task_files';
-import type { components, operations } from '@/app/generated/api_types';
 import LocaledTextField from '@/app/components/localed_textField';
+import { submitTaskAction, type MemberTaskSend } from './actions';
+import type { components } from '@/app/generated/api_types';
 import { useForm, useWatch } from 'react-hook-form';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
-import API from '@/app/utils/api.client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -19,8 +19,6 @@ type TaskActionsProps = {
     track_name: string;
     extensions: components['schemas']['TrackExtenstionsSerializer']['extensions'];
 }
-
-type MemberTaskSend = operations['post_submit_task']['requestBody']['content']['multipart/form-data'];
 
 export default function TaskForm({ task, track_name, extensions }: TaskActionsProps) {
     const [isLoading, setIsloading] = useState<boolean>(false);
@@ -73,27 +71,9 @@ export default function TaskForm({ task, track_name, extensions }: TaskActionsPr
         setIsloading(true);
 
         const promise = async () => {
-            const res = await API.POST('/api/member/tasks/', {
-                body: {
-                    task_id: data.task_id,
-                    notes: data.notes,
-                    files: data.files ? Array.from(data.files) : [],
-                },
-                bodySerializer(body) {
-                    const fd = new FormData();
-                    fd.append('task_id', body.task_id.toString());
+            const res = await submitTaskAction(data);
 
-                    if (body.notes)
-                        fd.append('notes', body.notes);
-
-                    if (body.files && body.files.length > 0) {
-                        body.files.forEach(f => fd.append('files', f));
-                    }
-                    return fd;
-                }
-            });
-
-            if (res.response.ok) {
+            if (res.success) {
                 return await Promise.resolve();
             }
             return await Promise.reject(res);
@@ -106,7 +86,7 @@ export default function TaskForm({ task, track_name, extensions }: TaskActionsPr
                 return tr('taskSub');
             },
             error(error) {
-                if (error.response.status === 415) {
+                if (error.status === 415) {
                     return error.error.detail;
                 }
                 return tr("taskSubError")

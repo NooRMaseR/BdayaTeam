@@ -1,6 +1,4 @@
-from typing import Final
-
-SETTINGS_CACHE_KEY: Final = "settings"
+SETTINGS_CACHE_KEY = "settings"
 
 def members_by_organizer_cache_key(track_name: str) -> str:
     return f"members_org_{track_name}"

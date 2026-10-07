@@ -155,7 +155,7 @@ export interface paths {
             cookie?: never;
         };
         /** get all tracks */
-        get: operations["get_get_all"];
+        get: operations["get_get_all_tracks"];
         put?: never;
         /**
          * create a track
@@ -293,7 +293,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_get_extensions"];
-        put: operations["put_get_extensions"];
+        put: operations["put_update_extensions"];
         post?: never;
         delete?: never;
         options?: never;
@@ -330,7 +330,7 @@ export interface paths {
             cookie?: never;
         };
         /** get track fired members with attendances */
-        get: operations["get_get_fireed_track_members"];
+        get: operations["get_get_fired_track_members"];
         put?: never;
         post?: never;
         delete?: never;
@@ -517,15 +517,23 @@ export interface components {
         LoginResponseMSG: {
             username: string;
             is_admin: boolean;
-            /** @enum {string} */
-            role: "member" | "technical" | "organizer";
+            role: components["schemas"]["UserRole"];
             /** @default null */
             track: components["schemas"]["TrackNameOnlyMSGSerializer"] | null;
         };
+        /**
+         * UserRole
+         * @enum {string}
+         */
+        UserRole: "member" | "technical" | "organizer";
         /** TrackNameOnlyMSGSerializer */
         TrackNameOnlyMSGSerializer: {
             id: number;
             name: string;
+        };
+        /** DetailError */
+        DetailError: {
+            detail: string;
         };
         /** RegisterRequestMSG */
         RegisterRequestMSG: {
@@ -556,16 +564,10 @@ export interface components {
             email: string;
             name: string;
         };
-        /** RefreshTokenRequestMSG */
-        RefreshTokenRequestMSG: {
-            /** @default null */
-            refresh: string | null;
-        };
         /** TestAuthResponseMSG */
         TestAuthResponseMSG: {
             username: string;
-            /** @enum {string} */
-            role: "member" | "technical" | "organizer";
+            role: components["schemas"]["UserRole"];
             is_admin: boolean;
             settings: components["schemas"]["SiteSettingsImagesMSGSerializer"];
             /** @default null */
@@ -596,8 +598,10 @@ export interface components {
             expires_at: string;
             description: string;
             expired: boolean;
-            images?: string[];
-            links?: string[];
+            /** @default [] */
+            images: string[];
+            /** @default [] */
+            links: string[];
             /** @default 0 */
             unsigned_tasks_count: number;
             /** @default false */
@@ -609,7 +613,7 @@ export interface components {
             task: components["schemas"]["TaskMSGSerializer"];
             member: components["schemas"]["MemberMSGSerializerForTask"];
             track: components["schemas"]["TrackNameOnlyMSGSerializer"];
-            files_url: components["schemas"]["RecivedFile"][];
+            files: components["schemas"]["RecivedFile"][];
             notes: string | null;
             degree: number | null;
             signed: boolean;
@@ -626,7 +630,7 @@ export interface components {
         /** RecivedFile */
         RecivedFile: {
             id: number;
-            file_url: string;
+            file: string;
             file_name: string;
         };
         /** TaskSignRequestMSG */
@@ -643,10 +647,15 @@ export interface components {
             phone_number: string;
             bonus: number;
             track: components["schemas"]["TrackNameOnlyMSGSerializer"];
-            /** @enum {string} */
-            status: "normal" | "warning 1" | "warning 2" | "fired";
-            tasks?: components["schemas"]["RecivedTaskSmallMSGSerializer"][];
+            status: components["schemas"]["MemberStatus"];
+            /** @default [] */
+            tasks: components["schemas"]["RecivedTaskSmallMSGSerializer"][];
         };
+        /**
+         * MemberStatus
+         * @enum {string}
+         */
+        MemberStatus: "normal" | "warning 1" | "warning 2" | "fired";
         /** RecivedTaskSmallMSGSerializer */
         RecivedTaskSmallMSGSerializer: {
             id: number;
@@ -677,17 +686,23 @@ export interface components {
             task_id: number;
             code: string;
             value: number | string;
-            /** @enum {string} */
-            field: "notes" | "degree";
+            field: components["schemas"]["MemberTechEditType"];
         };
+        /**
+         * MemberTechEditType
+         * @enum {string}
+         */
+        MemberTechEditType: "notes" | "degree";
         /** TrackExtenstionsSerializer */
         TrackExtenstionsSerializer: {
             track: components["schemas"]["TrackNameOnlyMSGSerializer"];
-            extensions?: string[];
+            /** @default [] */
+            extensions: string[];
         };
         /** TrackExtensionsRequestMSG */
         TrackExtensionsRequestMSG: {
-            extensions?: string[];
+            /** @default [] */
+            extensions: string[];
         };
         /** MemberORGMSGSerializer */
         MemberORGMSGSerializer: {
@@ -698,15 +713,14 @@ export interface components {
             phone_number: string;
             bonus: number;
             track: components["schemas"]["TrackNameOnlyMSGSerializer"];
-            /** @enum {string} */
-            status: "normal" | "warning 1" | "warning 2" | "fired";
-            attendances?: components["schemas"]["AttendanceMSGSerializer"][];
+            status: components["schemas"]["MemberStatus"];
+            /** @default [] */
+            attendances: components["schemas"]["AttendanceMSGSerializer"][];
         };
         /** AttendanceMSGSerializer */
         AttendanceMSGSerializer: {
             date: components["schemas"]["AttendanceDayMSGSerializer"];
-            /** @enum {string} */
-            status: "present" | "absent" | "excused";
+            status: components["schemas"]["AttendanceStatus"];
             by: components["schemas"]["AttendanceMSGBy"];
             /** @default null */
             excuse_reason: string | null;
@@ -717,6 +731,11 @@ export interface components {
             /** Format: date */
             day: string;
         };
+        /**
+         * AttendanceStatus
+         * @enum {string}
+         */
+        AttendanceStatus: "present" | "absent" | "excused";
         /** AttendanceMSGBy */
         AttendanceMSGBy: {
             id: number;
@@ -724,21 +743,18 @@ export interface components {
         };
         /** MemberEditGridRequestMSG */
         MemberEditGridRequestMSG: {
-            /** @enum {string} */
-            type: "attendance" | "data";
+            type: components["schemas"]["MemberEditType"];
             code: string;
             field: string;
             value: string | number;
             /** @default null */
             excuse: string | null;
         };
-        /** AttendanceDayResponseMSG */
-        AttendanceDayResponseMSG: {
-            /** @description Positive integer (> 0) */
-            id: number;
-            /** Format: date */
-            day: string;
-        };
+        /**
+         * MemberEditType
+         * @enum {string}
+         */
+        MemberEditType: "attendance" | "data";
         /** DayRequestMSG */
         DayRequestMSG: {
             /** Format: date */
@@ -759,7 +775,8 @@ export interface components {
             hero_image: string | null;
             /** @default false */
             is_register_enabled: boolean;
-            organizer_can_edit?: string[];
+            /** @default [] */
+            organizer_can_edit: string[];
         };
         /** MemberProfileMSGSerializer */
         MemberProfileMSGSerializer: {
@@ -770,7 +787,8 @@ export interface components {
             name: string;
             code: string;
             status: string;
-            tasks?: components["schemas"]["RecivedTaskMSGSerializer"][];
+            /** @default [] */
+            tasks: components["schemas"]["RecivedTaskMSGSerializer"][];
         };
         /** SubscriptionRequestMSG */
         SubscriptionRequestMSG: {
@@ -849,13 +867,22 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["LoginResponseMSG"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
                 };
             };
             /** @description Validation Error - Request data failed validation */
@@ -903,7 +930,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -978,53 +1005,15 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        /** @description Request body for payload */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RefreshTokenRequestMSG"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
-                    };
                 };
             };
         };
@@ -1049,7 +1038,7 @@ export interface operations {
             };
         };
     };
-    get_get_all: {
+    get_get_all_tracks: {
         parameters: {
             query?: never;
             header?: never;
@@ -1099,7 +1088,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1178,7 +1167,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1198,7 +1187,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1243,7 +1232,9 @@ export interface operations {
                     task_number: number;
                     expires_at: string;
                     description: string;
+                    /** @default [] */
                     links?: string[];
+                    /** @default [] */
                     images?: string[];
                     /** @default false */
                     can_recive_tasks_after_expiration?: boolean;
@@ -1253,7 +1244,9 @@ export interface operations {
                     task_number: number;
                     expires_at: string;
                     description: string;
+                    /** @default [] */
                     links?: string[];
+                    /** @default [] */
                     images?: string[];
                     /** @default false */
                     can_recive_tasks_after_expiration?: boolean;
@@ -1346,7 +1339,9 @@ export interface operations {
                     task_number: number;
                     expires_at: string;
                     description: string;
+                    /** @default [] */
                     links?: string[];
+                    /** @default [] */
                     images?: string[];
                     /** @default false */
                     can_recive_tasks_after_expiration?: boolean;
@@ -1356,7 +1351,9 @@ export interface operations {
                     task_number: number;
                     expires_at: string;
                     description: string;
+                    /** @default [] */
                     links?: string[];
+                    /** @default [] */
                     images?: string[];
                     /** @default false */
                     can_recive_tasks_after_expiration?: boolean;
@@ -1365,7 +1362,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1421,7 +1418,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1472,7 +1469,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1556,7 +1553,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1619,7 +1616,7 @@ export interface operations {
             };
         };
     };
-    put_get_extensions: {
+    put_update_extensions: {
         parameters: {
             query?: never;
             header?: never;
@@ -1634,7 +1631,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1695,7 +1692,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MemberORGMSGSerializer"];
+                    "application/json": components["schemas"]["MemberORGMSGSerializer"][];
                 };
             };
         };
@@ -1718,7 +1715,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1761,7 +1758,7 @@ export interface operations {
             };
         };
     };
-    get_get_fireed_track_members: {
+    get_get_fired_track_members: {
         parameters: {
             query?: never;
             header?: never;
@@ -1779,7 +1776,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MemberORGMSGSerializer"];
+                    "application/json": components["schemas"]["MemberORGMSGSerializer"][];
                 };
             };
         };
@@ -1802,7 +1799,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttendanceDayResponseMSG"][];
+                    "application/json": components["schemas"]["AttendanceDayMSGSerializer"][];
                 };
             };
         };
@@ -1825,7 +1822,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1891,7 +1888,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttendanceDayResponseMSG"];
+                    "application/json": components["schemas"]["AttendanceDayMSGSerializer"];
                 };
             };
             /** @description Validation Error - Request data failed validation */
@@ -1945,7 +1942,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1988,6 +1985,7 @@ export interface operations {
                 "multipart/form-data": {
                     /** @default false */
                     is_register_enabled?: boolean;
+                    /** @default [] */
                     organizer_can_edit?: string[];
                     /**
                      * Format: binary
@@ -2003,6 +2001,7 @@ export interface operations {
                 "application/x-www-form-urlencoded": {
                     /** @default false */
                     is_register_enabled?: boolean;
+                    /** @default [] */
                     organizer_can_edit?: string[];
                     /**
                      * Format: binary
@@ -2019,7 +2018,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2097,6 +2096,7 @@ export interface operations {
                     task_id: number;
                     /** @default null */
                     notes?: string;
+                    /** @default [] */
                     files?: string[];
                 };
                 "application/x-www-form-urlencoded": {
@@ -2104,13 +2104,14 @@ export interface operations {
                     task_id: number;
                     /** @default null */
                     notes?: string;
+                    /** @default [] */
                     files?: string[];
                 };
             };
         };
         responses: {
             /** @description Successful response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2215,18 +2216,20 @@ export interface operations {
                 "multipart/form-data": {
                     /** @default null */
                     notes?: string;
+                    /** @default [] */
                     files?: string[];
                 };
                 "application/x-www-form-urlencoded": {
                     /** @default null */
                     notes?: string;
+                    /** @default [] */
                     files?: string[];
                 };
             };
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2307,7 +2310,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2365,7 +2368,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

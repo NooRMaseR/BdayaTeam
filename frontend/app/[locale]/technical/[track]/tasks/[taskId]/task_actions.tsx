@@ -15,22 +15,17 @@ import Dialog from '@mui/material/Dialog';
 import Switch from '@mui/material/Switch';
 
 import { type FieldErrors, useForm, UseFormHandleSubmit, UseFormRegister, Controller, type Control, useFieldArray } from 'react-hook-form';
+import { deleteTaskAction, editTaskAction, type TaskActionsProps, type TaskFormValues } from './actions';
 import ImageUploadWithPreviews from '@/app/components/imageUploadWithPreview';
 import { DateTimePicker, LocalizationProvider } from '@mui/x-date-pickers';
-import type { components, paths } from '@/app/generated/api_types';
 import LocaledTextField from '@/app/components/localed_textField';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import dayjs from '@/app/utils/dayjs.client';
-import API from '@/app/utils/api.client';
 import { useState } from 'react';
-import { toast } from 'sonner'; 
+import { toast } from 'sonner';
 
-type TaskActionsProps = {
-    task: components['schemas']['TaskMSGSerializer'];
-    track_name: string;
-}
 
 type DeleteDialogProps = {
     open: boolean;
@@ -39,11 +34,6 @@ type DeleteDialogProps = {
     taskNumber: number;
     isLoading: boolean;
 }
-
-type FormCreateTask = paths['/api/technical/tasks/']['post']['requestBody']['content']['multipart/form-data'];
-type TaskFormValues = Omit<FormCreateTask, 'links'> & {
-    links: { url: string }[];
-};
 
 type EditDialogProps = Omit<DeleteDialogProps, 'onAccept'> & {
     onAccept: (data: TaskFormValues) => void;
@@ -57,7 +47,7 @@ function DeleteDialog({ open, onAccept, onCancel, taskNumber, isLoading }: Delet
     const tr = useTranslations('taskPage');
     return (
         <Dialog open={open} PaperProps={{ sx: { borderRadius: 2 } }}>
-            <DialogTitle fontWeight="bold" color="error">{tr('deleteTask', {taskNumber})}</DialogTitle>
+            <DialogTitle fontWeight="bold" color="error">{tr('deleteTask', { taskNumber })}</DialogTitle>
             <DialogContent>
                 <DialogContentText className="mb-2 text-slate-700">{tr('deleteTaskDesc')}</DialogContentText>
                 <DialogContentText className="text-slate-500 text-sm font-medium">{tr('deleteTaskDesc2')}</DialogContentText>
@@ -82,8 +72,8 @@ function EditDialog({ open, onAccept, onCancel, taskNumber, isLoading, register,
     });
 
     return (
-        <Dialog open={open} scroll='paper' fullWidth maxWidth="sm" slotProps={{paper: { sx: { borderRadius: 2 } }}}>
-            <DialogTitle fontWeight="bold">{tr('editTask', {taskNumber})}</DialogTitle>
+        <Dialog open={open} scroll='paper' fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: 2 } } }}>
+            <DialogTitle fontWeight="bold">{tr('editTask', { taskNumber })}</DialogTitle>
             <DialogContent dividers>
                 <form onSubmit={handleSubmit(onAccept)} id='edit-form' className='flex flex-col gap-5 py-2'>
                     <LocaledTextField
@@ -95,7 +85,7 @@ function EditDialog({ open, onAccept, onCancel, taskNumber, isLoading, register,
                         helperText={errors.task_number?.message}
                         type="number"
                     />
-                    
+
                     <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={locale}>
                         <Controller
                             control={control}
@@ -121,26 +111,26 @@ function EditDialog({ open, onAccept, onCancel, taskNumber, isLoading, register,
                             )}
                         />
                     </LocalizationProvider>
-                    
-                    <LocaledTextField 
-                        label={tr('taskDesc')} 
-                        {...register("description", { required: true })} 
+
+                    <LocaledTextField
+                        label={tr('taskDesc')}
+                        {...register("description", { required: true })}
                         required
-                        minRows={4} 
-                        multiline 
-                        error={!!errors.description} 
-                        helperText={errors.description?.message} 
+                        minRows={4}
+                        multiline
+                        error={!!errors.description}
+                        helperText={errors.description?.message}
                     />
 
                     <div className="border border-slate-200 p-4 rounded-xl">
                         <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 2 }}>
                             {tr('urls') || "Reference Links"}
                         </Typography>
-                        
+
                         <div className="flex flex-col gap-3">
                             {linkFields.map((field, index) => (
                                 <div key={field.id} className="flex items-center gap-2">
-                                    <TextField 
+                                    <TextField
                                         {...register(`links.${index}.url`)}
                                         type="url"
                                         placeholder="https://..."
@@ -153,14 +143,14 @@ function EditDialog({ open, onAccept, onCancel, taskNumber, isLoading, register,
                                 </div>
                             ))}
                         </div>
-                        
-                        <Button 
-                            startIcon={<AddIcon />} 
+
+                        <Button
+                            startIcon={<AddIcon />}
                             onClick={() => appendLink({ url: '' })}
                             sx={{ mt: 2 }}
                             size="small"
                         >
-                            {tr("addLinks")}
+                            {tr("addLink")}
                         </Button>
                     </div>
 
@@ -173,8 +163,8 @@ function EditDialog({ open, onAccept, onCancel, taskNumber, isLoading, register,
                             name="images"
                             render={({ field }) => (
                                 <ImageUploadWithPreviews
-                                    images={field.value as File[] | undefined} 
-                                    onChange={field.onChange} 
+                                    images={field.value as File[] | undefined}
+                                    onChange={field.onChange}
                                 />
                             )}
                         />
@@ -200,30 +190,30 @@ export default function TaskActions({ task, track_name }: TaskActionsProps) {
     const [openEditDlg, setOpenEditDlg] = useState<boolean>(false);
     const [DelisLoading, setDelIsloading] = useState<boolean>(false);
     const [EditisLoading, setEditIsloading] = useState<boolean>(false);
-    
+
     const tr = useTranslations('taskPage');
     const router = useRouter();
-    
-    // 🚨 Map the default values safely
+
     const { register, control, handleSubmit, formState: { errors } } = useForm<TaskFormValues>({
         defaultValues: {
             task_number: task.task_number,
             description: task.description,
             expires_at: task.expires_at,
             links: task.links?.map(link => ({ url: link })) || [],
-            images: [] 
+            images: []
         }
     });
 
     const sendDeleteRequest = () => {
         setDelIsloading(true);
-        
-        const promise = API.DELETE('/api/technical/tasks/{task_id}/', { 
-            params: { path: { task_id: task.id } } 
-        }).then(({ response, error }) => {
-            if (!response.ok) throw error;
-            return response;
-        });
+
+        const promise = async () => {
+            const res = await deleteTaskAction(task.id);
+            if (res.success) {
+                return await Promise.resolve();
+            }
+            return await Promise.reject();
+        }
 
         toast.promise(promise, {
             loading: tr('deleting'),
@@ -238,37 +228,20 @@ export default function TaskActions({ task, track_name }: TaskActionsProps) {
 
     const sendEditRequest = (data: TaskFormValues) => {
         setEditIsloading(true);
-        
-        const promise = API.PUT('/api/technical/tasks/{task_id}/', {
-            params: { path: { task_id: task.id } },
-            body: data as unknown as TaskActionsProps['task'], 
-            bodySerializer: () => {
-                const fd = new FormData();
-                fd.append('task_number', data.task_number.toString());
-                fd.append('description', data.description);
-                fd.append('expires_at', data.expires_at);
-                
-                if (data.links && data.links.length > 0) {
-                    const rowLinks = `[${data.links.map(link => `"${link.url}"`).join(",")}]`;
-                    fd.append('links', rowLinks);
-                }
 
-                if (data.images && data.images.length > 0) {
-                    data.images.forEach(file => fd.append('images', file));
-                }
-
-                return fd;
+        const promise = async () => {
+            const { success } = await editTaskAction(data, task.id);
+            if (success) {
+                return await Promise.resolve();
             }
-        }).then(({ response, error }) => {
-            if (!response.ok) throw error;
-            return response;
-        });
+            return await Promise.reject();
+        };
 
         toast.promise(promise, {
             loading: tr('editing'),
             success: () => {
                 setOpenEditDlg(false);
-                router.refresh(); 
+                router.refresh();
                 return tr('edited');
             },
             error: tr('notEdited'),
@@ -280,7 +253,7 @@ export default function TaskActions({ task, track_name }: TaskActionsProps) {
         <div className='flex flex-wrap gap-3'>
             <DeleteDialog isLoading={DelisLoading} open={openDeleteDlg} onAccept={sendDeleteRequest} onCancel={() => setOpenDeleteDlg(false)} taskNumber={task.task_number} />
             <EditDialog isLoading={EditisLoading} open={openEditDlg} onAccept={sendEditRequest} onCancel={() => setOpenEditDlg(false)} taskNumber={task.task_number} register={register} handleSubmit={handleSubmit} control={control} errors={errors} />
-            
+
             <Button variant='outlined' color="primary" onClick={() => setOpenEditDlg(true)} sx={{ borderRadius: 2, fontWeight: 'bold' }}>
                 {tr('edit')}
             </Button>

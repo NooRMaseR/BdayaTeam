@@ -1,3 +1,4 @@
+from django.http import HttpResponse
 from django_bolt import BoltAPI, IsAuthenticated, Request, Response, status
 from django_bolt.exceptions import NotFound, BadRequest, HTTPException
 from django.utils.translation import gettext_lazy as _
@@ -6,7 +7,6 @@ from django.shortcuts import aget_object_or_404
 from django.db.models.functions import Coalesce
 from django_bolt.param_functions import Form
 from asgiref.sync import sync_to_async
-from django.http import HttpResponse
 from django.core.cache import cache
 from django.utils import timezone
 from django.conf import settings
@@ -87,7 +87,7 @@ async def get_all_tasks(request: Request):  # type: ignore
                 Q(expires_at__lte=timezone.now()), output_field=BooleanField()
             )
         )
-	.prefetch_related('images')
+	    .prefetch_related('images')
         .exclude(
             id__in=Subquery(
                 ReciviedTask.objects.only("id", "task_id")
@@ -97,7 +97,20 @@ async def get_all_tasks(request: Request):  # type: ignore
         )
     )
 
-    data = await TaskMSGSerializer.afrom_models(tasks)
+    data = [
+        TaskMSGSerializer(
+            id=task.pk,
+            task_number=task.task_number,
+            created_at=task.created_at,
+            expires_at=task.expires_at,
+            description=task.description,
+            expired=task.expired, # type: ignore
+            images=[image.image.url for image in task.images.all()], # type: ignore
+            links=task.links, # type: ignore
+            can_recive_tasks_after_expiration=task.can_recive_tasks_after_expiration
+        )
+        async for task in tasks
+    ]
     encoded_data = encode_compress(data)
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
@@ -158,9 +171,9 @@ async def submit_task(request: Request, form: Annotated[TaskSubmitRequestMSG, Fo
             member_profile_cache_key(member.code),
             technical_tasks_cache_key(TRACK.name),
             members_by_technicals_cache_key(TRACK.name),
+            tasks_from_memebrs_cache_key(TRACK.name, form.task_id)
         ]
     )
-    cache.delete_pattern(f"technical_recived_tasks_{TRACK.name}*")  # type: ignore
 
     channel_layer = get_channel_layer()
     group_name = f"technical_{TRACK.name.replace(' ', '_')}_notifications"
@@ -248,7 +261,7 @@ async def get_profile(request: Request, member_code: str):  # type: ignore
         target_code = member_code
 
     if cached_data := await cache.aget(member_profile_cache_key(target_code)):
-        return HttpResponse(cached_data, content_type=JSON_CONTENT_TYPE)
+        return wrap_compressed_http_response(cached_data)
 
     query = get_sub_queries()
 
@@ -288,7 +301,7 @@ async def get_editable_task(request: Request, sent_task_id: int):
         raise NotFound(detail=f"Recived Task with id {sent_task_id} does not exists")
 
     task_serialized_encoded = RecivedTaskMSGSerializer.from_model(task).encode()
-    return HttpResponse(task_serialized_encoded, content_type=JSON_CONTENT_TYPE)
+    return Response(task_serialized_encoded)
 
 @bolt.put("/edit-task/{sent_task_id}/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsMember])
 async def update_my_task(request: Request, sent_task_id: int, payload: Annotated[TaskUpdateRequestMSG, Form()]): # type: ignore
@@ -381,8 +394,15 @@ async def get_protected_file(request: Request, sent_task_id: int): # type: ignor
 
     disposition_type = 'inline' if final_content_type in SAFE_MIMETYPES else 'attachment'
 
-    response = HttpResponse(b"", content_type=final_content_type)
-    response['X-Accel-Redirect'] = nginx_url
-    response['Content-Disposition'] = f"{disposition_type}; filename*=UTF-8''{quote(document.file_name)}"
+    response = Response(
+        b"", 
+        media_type=final_content_type,
+        headers={
+            'X-Accel-Redirect': nginx_url,
+            'Content-Disposition': f"{disposition_type}; filename*=UTF-8''{quote(document.file_name)}"
+        }
+    )
+    # response['X-Accel-Redirect'] = nginx_url
+    # response['Content-Disposition'] = f"{disposition_type}; filename*=UTF-8''{quote(document.file_name)}"
 
     return response

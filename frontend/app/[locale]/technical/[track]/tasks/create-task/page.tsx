@@ -15,19 +15,13 @@ import Switch from '@mui/material/Switch';
 import Button from '@mui/material/Button';
 
 import { useForm, Controller, useFieldArray } from 'react-hook-form'; 
-import type { paths } from '@/app/generated/api_types';
+import { type TaskFormValues, createTaskAction } from './actions';
 import { useLocale, useTranslations } from 'next-intl';
 import dayjs from '@/app/utils/dayjs.client';
 import BodyM from '@/app/components/bodyM';
-import API from '@/app/utils/api.client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-type FormCreateTask = paths['/api/technical/tasks/']['post']['requestBody']['content']['multipart/form-data'];
-
-type TaskFormValues = Omit<FormCreateTask, 'links'> & {
-    links: { url: string }[];
-};
 
 export default function AddTaskPage() {
     const { register, control, handleSubmit, setError, formState: { errors } } = useForm<TaskFormValues>({
@@ -51,33 +45,17 @@ export default function AddTaskPage() {
     const onSubmit = async (data: TaskFormValues) => {
         setIsloading(true);
         
-        const submitPromise = API.POST("/api/technical/tasks/", {
-            body: data as unknown as FormCreateTask,
-            bodySerializer: () => {
-                const fd = new FormData();
-                fd.append('task_number', data.task_number.toString());
-                fd.append('description', data.description);
-                fd.append('expires_at', data.expires_at);
-                fd.append('can_recive_tasks_after_expiration', (data.can_recive_tasks_after_expiration ?? false).toString());
-                
-                if (data.links && data.links.length > 0) {
-                    data.links.forEach(link => fd.append('links', link.url));
-                }
-
-                if (data.images && data.images.length > 0) {
-                    data.images.forEach(file => fd.append('images', file));
-                }
-
-                return fd;
+        const submitPromise = async () => {
+            const res = await createTaskAction(data);
+            if (res.success) {
+                return await Promise.resolve(res.data);
             }
-        }).then(({ response, error }) => {
-            if (!response.ok) throw error;
-            return data.task_number;
-        });
+            return await Promise.reject(res.error);
+        }
 
         toast.promise(submitPromise, {
             loading: tr('creating'),
-            success: (num) => tr('taskCreated', { num }),
+            success: () => tr('taskCreated', { num: data.task_number }),
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             error: (errorsFound: Record<string, any>) => {
                 let hasInnerError: boolean = false;

@@ -1,6 +1,6 @@
 'use server';
 
-import { AttendanceStatus, MemberStatus, type GetMemberGridType } from "./api_types_helper";
+import { AttendanceStatus, MemberStatus, RequestActionResult, type GetMemberGridType } from "./api_types_helper";
 import type { GridColDef, GridColumnGroupingModel, GridRowsProp } from "@mui/x-data-grid";
 import type { SeeOrganizerCanEditQuery } from "../generated/graphql";
 import { EDITABLE_FIELDS } from "./graphql_helpers";
@@ -8,6 +8,7 @@ import { getTranslations } from "next-intl/server";
 import API, { fetchTracks } from "./api.server";
 import { serverGraphQL } from "./gql_applolo";
 import { revalidateTag } from "next/cache";
+import { components } from "../generated/api_types";
 
 export async function revalidateTagName(tag: string) {
     revalidateTag(tag, 'max');
@@ -34,7 +35,7 @@ export async function getOrgMemberGrid(track: string, safe: boolean = false): Pr
     };
 
 
-    const rows: GridRowsProp = (membersRes.data as unknown as (typeof membersRes.data)[])?.map((member) => {
+    const rows: GridRowsProp = (membersRes.data)?.map((member) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const row: any = {
             id: member?.code,
@@ -113,4 +114,39 @@ export async function getOrgMemberGrid(track: string, safe: boolean = false): Pr
         columns: columns,
         groupModel: columnGroupingModel
     }
+}
+
+export async function updateMemberFromOrgAction(trackName: string, code: string, field: string, value: string | number, type: components['schemas']['MemberEditGridRequestMSG']['type'], excuse: string | null): Promise<RequestActionResult<null>> {
+    const { response, error } = await API.POST(`/api/organizer/members/{track_name}/`, {
+        params: { path: { track_name: trackName } },
+        body: {
+            code,
+            field,
+            value,
+            type,
+            excuse
+        }
+    });
+
+    if (response.ok) {
+        return { success: true, data: null };
+    }
+    return { success: false, status: response.status, error };
+}
+
+export async function updateMemberFromTechAction(trackName: string, code: string, taskId: number, field: components['schemas']['MemberTechEditType'], value: string | number): Promise<RequestActionResult<null>> {
+    const { response, error } = await API.PUT(`/api/technical/members/{track_name}/with-tasks/`, {
+        params: { path: { track_name: trackName } },
+        body: {
+            code: code,
+            task_id: taskId,
+            field: field,
+            value: value,
+        }
+    });
+
+    if (response.ok) {
+        return { success: true, data: null };
+    }
+    return { success: false, status: response.status, error };
 }

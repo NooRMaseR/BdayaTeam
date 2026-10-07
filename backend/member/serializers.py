@@ -57,7 +57,7 @@ class RecivedTaskMSGSerializer(Serializer, ExtraSerialization):
     task: TaskMSGSerializer
     member: MemberMSGSerializerForTask
     track: TrackNameOnlyMSGSerializer
-    files_url: list[RecivedFile]
+    files: list[RecivedFile]
     notes: str | None
     degree: int | None
     signed: bool

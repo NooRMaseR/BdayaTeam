@@ -15,11 +15,12 @@ import Box from '@mui/material/Box';
 import { useAuthStore, useSettingsStore } from '../../utils/store';
 import LocaledTextField from '@/app/components/localed_textField';
 import type { components } from '../../generated/api_types';
-import API, { formatTime } from '../../utils/api.client';
+import { formatTime } from '../../utils/api.client';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import styles from "./register.module.css";
+import { registerAction } from './actions';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import Image from 'next/image';
@@ -49,36 +50,31 @@ export default function RegisterForm({ tracks, canRegister = false }: RegisterFo
         editedData.phone_number = `+2${editedData.phone_number}`;
       }
 
-      const { data: body, error, response } = await API.POST(
-        "/api/register/",
-        {
-          body: editedData
-        },
-      );
+      const res = await registerAction(editedData)
 
-      if (response.ok && body) {
-        setCredentials({ isLoading: false, isAuthed: true, user: { username: body.name, role: "member", track: body.track, is_admin: false } });
-        router.replace(`/member/${body.track?.name}`);
-        return await Promise.resolve(body);
-      } else if (error) {
-        if (response.status === 422 && typeof error.detail[0] !== "string") {
-          for (let i = 0; i < error.detail.length; i++) {
-            const errorObj = error.detail[i];
+      if (res.success) {
+        setCredentials({ isLoading: false, isAuthed: true, user: { username: res.data.name, role: "member", track: res.data.track, is_admin: false } });
+        router.replace(`/member/${res.data.track?.name}`);
+        return await Promise.resolve(res.data);
+      } else {
+        if (res.status === 422 && typeof res.error.detail[0] !== "string") {
+          for (let i = 0; i < res.error.detail.length; i++) {
+            const errorObj = res.error.detail[i];
             if (typeof errorObj !== "string") {
               const [field, Error] = errorObj.msg.split(": ", 2);
               setError(field.split('.')[1] as keyof SendRegister, { message: Error });
             }
           }
-        } else if (response.status === 400 && error) {
-          Object.entries(error).forEach(er => {
+        } else if (res.status === 400 && res.error) {
+          Object.entries(res.error).forEach(er => {
             if (er[0] == "phone") {
               setError("phone_number", { message: er[1] as unknown as string });
             } else {
               setError(er[0] as keyof SendRegister, { message: er[1] as unknown as string });
             }
           });
-        } else if (response.status === 429) {
-          const time = formatTime(parseInt(response.headers.get("Retry-After") ?? '0'));
+        } else if (res.status === 429) {
+          const time = formatTime(res.retryAfter ?? 0);
           toast.warning(tr('blocked', {duration: time.duration, unit: tr(time.unit)}), { duration: 5000 });
         }
         return await Promise.reject();

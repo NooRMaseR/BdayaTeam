@@ -5,29 +5,18 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import Switch from '@mui/material/Switch';
 
-import type { components } from '@/app/generated/api_types';
+import { type FormState, saveSettingsAction, type Settings } from './actions';
 import GroupTitled from '@/app/components/group_titled';
 import FilePicker from '@/app/components/file_picker';
 import { useAuthStore } from '@/app/utils/store';
 import { useTranslations } from 'next-intl';
 import BodyM from '@/app/components/bodyM';
-import API from '@/app/utils/api.client';
 import { toast } from 'sonner';
 import React from 'react';
 
-type Settings = components['schemas']['SiteSettingsMSGSerializer'];
 type OrganizerCanEditType = {
     key: string;
     label: string
-};
-
-type FormState = {
-    settings: Settings;
-    images: {
-        site: { file: File | null; url: string | null };
-        hero: { file: File | null; url: string | null };
-    };
-    isLoading: boolean;
 };
 
 type FormAction =
@@ -109,26 +98,34 @@ export default function SettingsClient({ recivedSettings }: { recivedSettings: S
     const saveSettings = () => {
         dispatch({ type: 'SET_LOADING', payload: true });
 
-        const submissionPromise = API.PUT("/api/organizer/settings/", {
-            body: {
-                is_register_enabled: state.settings.is_register_enabled,
-                organizer_can_edit: state.settings.organizer_can_edit,
-                site_image: state.images.site.file as unknown as string,
-                hero_image: state.images.hero.file as unknown as string
-            },
-            bodySerializer(body) {
-                const fd = new FormData();
-                if (isAdmin) fd.append("is_register_enabled", String(body?.is_register_enabled));
-                if (body?.organizer_can_edit) body.organizer_can_edit.forEach(f => fd.append("organizer_can_edit", f));
-                if (body?.site_image) fd.append("site_image", body.site_image);
-                if (body?.hero_image) fd.append("hero_image", body.hero_image);
-
-                return fd;
+        const submissionPromise = async () => {
+            const res = await saveSettingsAction(state, isAdmin ?? false)
+            if (res.success) {
+                return await Promise.resolve(res);
             }
-        }).then(({ response, error }) => {
-            if (!response.ok) throw error;
-            return response;
-        });
+            return await Promise.reject(res);
+        }
+        // const submissionPromise = API.PUT("/api/organizer/settings/", {
+        //     body: {
+        //         is_register_enabled: state.settings.is_register_enabled,
+        //         organizer_can_edit: state.settings.organizer_can_edit,
+        //         site_image: state.images.site.file as unknown as string,
+        //         hero_image: state.images.hero.file as unknown as string
+        //     },
+        //     bodySerializer(body) {
+        //         const fd = new FormData();
+        //         if (isAdmin) fd.append("is_register_enabled", String(body?.is_register_enabled));
+        //         if (body?.organizer_can_edit) body.organizer_can_edit.forEach(f => fd.append("organizer_can_edit", f));
+        //         if (body?.site_image) fd.append("site_image", body.site_image);
+        //         if (body?.hero_image) fd.append("hero_image", body.hero_image);
+
+        //         return fd;
+        //     }
+        // }).then(async ({ response, error }) => {
+        //     if (!response.ok) throw error;
+        //     await revalidateTracks()
+        //     return response;
+        // });
 
         toast.promise(submissionPromise, {
             loading: tr('saving'),

@@ -6,11 +6,11 @@ import Box from '@mui/material/Box';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
+import { loginAction, type GetLogIn, type SendLogIn } from './actions';
 import { useAuthStore, useSettingsStore } from '../../utils/store';
 import LocaledTextField from '@/app/components/localed_textField';
-import type { components } from '../../generated/api_types';
-import API, { formatTime } from '../../utils/api.client';
 import PasswordField from '../../components/password';
+import { formatTime } from '../../utils/api.client';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -19,10 +19,6 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import Image from 'next/image';
 
-type GetLogIn = components['schemas']['LoginResponseMSG'];
-type SendLogIn = components['schemas']['LoginRequestMSG'];
-
-export const revalidate = 1000;
 
 export default function LogInForm() {
   const { handleSubmit, register, formState: { errors } } = useForm<SendLogIn>();
@@ -35,16 +31,16 @@ export default function LogInForm() {
   const onSubmit = async (data: SendLogIn) => {
     setIsloading(true);
     const loginSubmit = async () => {
-      const { response, data: body, error } = await API.POST("/api/login/", { body: data });
+      const result = await loginAction(data);
 
-      if (response.ok && body) {
-        return await Promise.resolve(body);
+      if (result.success) {
+        return await Promise.resolve(result.data);
       } else {
-        if (response.status === 429) {
-          const time = formatTime(parseInt(response.headers.get("Retry-After") ?? '0'));
+        if (result.status === 429) {
+          const time = formatTime(result.retryAfter || 0);
           toast.warning(tr('blocked', {duration: time.duration, unit: tr(time.unit)}), { duration: 5000 });
         }
-        return await Promise.reject(error);
+        return await Promise.reject(result.error);
       };
     }
 

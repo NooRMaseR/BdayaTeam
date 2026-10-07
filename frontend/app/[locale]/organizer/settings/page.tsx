@@ -1,18 +1,16 @@
-import type { GetAllSettingsQuery } from "@/app/generated/graphql";
-import { GET_ALL_SETTINGS } from "@/app/utils/graphql_helpers";
 import type { components } from "@/app/generated/api_types";
-import { serverGraphQL } from "@/app/utils/gql_applolo";
 import Typography from "@mui/material/Typography";
 import SettingsClient from "./client_page";
+import API from "@/app/utils/api.server";
 
 export default async function SettingsPage() {
-    const res = await serverGraphQL<GetAllSettingsQuery>(GET_ALL_SETTINGS);
-    if (res.success) {
+    const { response, data } = await API.GET("/api/organizer/settings/", { next: { revalidate: 300, tags: ["organizer-settings"] } });
+    if (response.ok) {
         const settings = {
-            is_register_enabled: res.data.allSettings?.isRegisterEnabled ?? false,
-            organizer_can_edit: (res.data.allSettings?.organizerCanEdit ?? []) as components['schemas']['SiteSettingsMSGSerializer']['organizer_can_edit'],
-            site_image: res.data.allSettings?.siteImage ?? "",
-            hero_image: res.data.allSettings?.heroImage ?? "",
+            is_register_enabled: data?.is_register_enabled ?? false,
+            organizer_can_edit: (data?.organizer_can_edit ?? []) as components['schemas']['SiteSettingsMSGSerializer']['organizer_can_edit'],
+            site_image: data?.site_image ?? "",
+            hero_image: data?.hero_image ?? "",
         };
         return <SettingsClient recivedSettings={settings} />
     }
