@@ -2,26 +2,25 @@ from typing import Any, Literal, TypedDict
 from django_bolt import UploadFile
 from datetime import date
 
-from django_bolt.serializers import PositiveInt, Serializer, field_validator
+from django_bolt.serializers import Serializer
 from . import models
 import msgspec
-import ast
 
-class DayRequestMSG(msgspec.Struct):
+class DayRequestMSG(msgspec.Struct, gc=False):
     day: date
 
-class DayUpdateRequestMSG(msgspec.Struct):
+class DayUpdateRequestMSG(msgspec.Struct, gc=False):
     oldDay: date
     newDay: date
 
-class MemberEditGridRequestMSG(msgspec.Struct):
+class MemberEditGridRequestMSG(msgspec.Struct, gc=False):
     type: models.MemberEditType
     code: str
     field: str
     value: str | int
     excuse: str | None = None
     
-class SettingsImagesResponseMSG(msgspec.Struct):
+class SettingsImagesResponseMSG(msgspec.Struct, gc=False):
     site_image: str | None = None
     hero_image: str | None = None
 

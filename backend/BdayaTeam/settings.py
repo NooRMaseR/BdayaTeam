@@ -37,7 +37,7 @@ ALLOWED_HOSTS = (
     "127.0.0.1",
     "nginx",
     "bolt",
-    "twist-raid-family-responsibility.trycloudflare.com",
+    "objectives-cameron-propecia-invited.trycloudflare.com",
     "testserver.local",
 )
 
@@ -340,7 +340,7 @@ CORS_ALLOWED_ORIGINS = (
     "https://localhost:3000",
     "https://localhost:8000",
     "http://localhost:8000",
-    "https://twist-raid-family-responsibility.trycloudflare.com",
+    "https://objectives-cameron-propecia-invited.trycloudflare.com",
 )
 
 CSRF_TRUSTED_ORIGINS = (
@@ -349,7 +349,7 @@ CSRF_TRUSTED_ORIGINS = (
     "https://localhost:3000",
     "https://localhost:8000",
     "http://localhost:8000",
-    "https://twist-raid-family-responsibility.trycloudflare.com",
+    "https://objectives-cameron-propecia-invited.trycloudflare.com",
 )
 CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SAMESITE = "Lax"

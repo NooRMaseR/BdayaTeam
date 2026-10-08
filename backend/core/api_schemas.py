@@ -9,17 +9,17 @@ from .serializers import TrackNameOnlyMSGSerializer
 from . import models, validators
 import msgspec
 
-class LoginRequestMSG(msgspec.Struct):
+class LoginRequestMSG(msgspec.Struct, gc=False):
     email: Email
     password: str
 
-class LoginResponseMSG(msgspec.Struct):
+class LoginResponseMSG(msgspec.Struct, gc=False):
     username: str
     is_admin: bool
     role: models.UserRole
     track: TrackNameOnlyMSGSerializer | None = None
 
-class RegisterRequestMSG(Serializer):
+class RegisterRequestMSG(Serializer, gc=False):
     request_track_id: PositiveInt
     email: Email
     name: str
@@ -46,10 +46,10 @@ class RegisterRequestMSG(Serializer):
         
         return v
     
-class RefreshTokenRequestMSG(msgspec.Struct):
+class RefreshTokenRequestMSG(msgspec.Struct, gc=False):
     refresh: str | None = None
 
-class RegisterResponseMSG(msgspec.Struct):
+class RegisterResponseMSG(msgspec.Struct, gc=False):
     code: str
     track: TrackNameOnlyMSGSerializer
     email: Email

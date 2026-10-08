@@ -27,7 +27,7 @@ services:
   bolt:
     build:
       context: ./backend
-      dockerfile: Dockerfile.dev
+      # dockerfile: Dockerfile.dev
     image: localhost/bdayateam/backend:latest
     env_file:
       - ./backend/.env
@@ -35,10 +35,10 @@ services:
       - backend_media:/app/media_files
       - backend_static:/app/static_files
       - ./backend/backups:/app/backups
-      - ./backend:/app #! dev only
+      # - ./backend:/app #! dev only
       # - /app/.venv
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost/api/health/ || exit 1"]
+      test: ["CMD-SHELL", "curl -f https://localhost:8443/api/health/ || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -65,8 +65,8 @@ services:
     env_file:
       - ./backend/.env
     command: ["uv", "run", "--no-dev", "manage.py", "run_huey"]
-    volumes:
-      - ./backend:/app #! debug only
+    # volumes:
+    #   - ./backend:/app #! debug only
     develop:
       watch:
         - action: sync+restart
@@ -105,8 +105,8 @@ services:
     env_file:
       - ./backend/.env
     command: ["uv", "run", "--no-dev", "daphne", "-b", "0.0.0.0", "-p", "8001", "BdayaTeam.asgi:application"]
-    volumes:
-      - ./backend:/app #! debug only
+    # volumes:
+    #   - ./backend:/app #! debug only
     depends_on:
       db:
         condition: service_healthy

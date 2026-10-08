@@ -18,11 +18,11 @@ class TaskCreateRequestMSG(Serializer):
         if v <= timezone.now():
             raise ValueError("expires_at cannot be in the past")
 
-class TaskSignRequestMSG(msgspec.Struct):
+class TaskSignRequestMSG(msgspec.Struct, gc=False):
     degree: int
     technical_notes: str
 
-class TechnicalMembersTasksUpdateRequestMSG(msgspec.Struct):
+class TechnicalMembersTasksUpdateRequestMSG(msgspec.Struct, gc=False):
     task_id: PositiveInt
     code: str
     value: int | str

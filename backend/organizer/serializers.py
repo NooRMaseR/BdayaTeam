@@ -3,22 +3,22 @@ from .models import AttendanceStatus
 from core.serializers import ExtraSerialization
 from django_bolt.serializers import Serializer, field_validator
 
-class AttendanceDayMSGSerializer(Serializer, ExtraSerialization):
+class AttendanceDayMSGSerializer(Serializer, ExtraSerialization, gc=False):
     id: int
     day: date
 
-class AttendanceMSGBy(Serializer, ExtraSerialization):
+class AttendanceMSGBy(Serializer, ExtraSerialization, gc=False):
     id: int
     username: str
     
-class AttendanceMSGSerializer(Serializer, ExtraSerialization):
+class AttendanceMSGSerializer(Serializer, ExtraSerialization, gc=False):
     date: AttendanceDayMSGSerializer
     status: AttendanceStatus
     by: AttendanceMSGBy
     excuse_reason: str | None = None
 
     
-class SiteSettingsImagesMSGSerializer(Serializer, ExtraSerialization):
+class SiteSettingsImagesMSGSerializer(Serializer, ExtraSerialization, gc=False):
     site_image: str | None = None
     hero_image: str | None = None
     
@@ -33,7 +33,7 @@ class SiteSettingsImagesMSGSerializer(Serializer, ExtraSerialization):
         return getattr(v, "url")
 
     
-class SiteSettingsMSGSerializer(SiteSettingsImagesMSGSerializer):
+class SiteSettingsMSGSerializer(SiteSettingsImagesMSGSerializer, gc=True):
     is_register_enabled: bool = False
     organizer_can_edit: list[str] = []
 

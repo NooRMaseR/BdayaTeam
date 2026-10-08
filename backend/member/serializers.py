@@ -6,7 +6,7 @@ from organizer.serializers import AttendanceMSGSerializer
 from .models import MemberStatus
 from datetime import datetime
 
-class MemberBaseMSG(Serializer, ExtraSerialization):
+class MemberBaseMSG(Serializer, ExtraSerialization, gc=False):
     code: str
     name: str
     email: str
@@ -22,14 +22,14 @@ class MemberBaseMSG(Serializer, ExtraSerialization):
         return str(v)
 
 
-class MemberORGMSGSerializer(MemberBaseMSG):
+class MemberORGMSGSerializer(MemberBaseMSG, gc=True):
     attendances: list[AttendanceMSGSerializer] = []
 
-class SignedMSGBy(Serializer, ExtraSerialization):
+class SignedMSGBy(Serializer, ExtraSerialization, gc=False):
     id: int
     username: str
 
-class RecivedTaskSmallMSGSerializer(Serializer, ExtraSerialization):
+class RecivedTaskSmallMSGSerializer(Serializer, ExtraSerialization, gc=False):
     id: int
     task: TaskSmallMSGSerializer
     member_code: str
@@ -39,15 +39,15 @@ class RecivedTaskSmallMSGSerializer(Serializer, ExtraSerialization):
     degree: int | None = None
 
 
-class MemberTechnicalMSGSerializer(MemberBaseMSG):
+class MemberTechnicalMSGSerializer(MemberBaseMSG, gc=True):
     tasks: list[RecivedTaskSmallMSGSerializer] = []
 
 
-class MemberMSGSerializerForTask(Serializer, ExtraSerialization):
+class MemberMSGSerializerForTask(Serializer, ExtraSerialization, gc=False):
     code: str
     name: str
 
-class RecivedFile(Serializer, ExtraSerialization):
+class RecivedFile(Serializer, ExtraSerialization, gc=False):
     id: int
     file: str
     file_name: str
