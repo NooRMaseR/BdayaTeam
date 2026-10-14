@@ -47,16 +47,14 @@ from datetime import date
 from django_bolt import BoltAPI, IsAuthenticated, Request, Response, status
 from django_bolt.exceptions import Forbidden, NotFound, BadRequest
 from django_bolt.param_functions import Form
-import logging
 
 bolt = BoltAPI(
     prefix="/api/organizer/",
     trailing_slash="append",
     validate_response=False,
     django_middleware=settings.BOLT_MIDDLEWARE,
-) 
+)
 
-logger = logging.getLogger("organizer")
 
 def move_member_to_another_track(code: str, current_track: str, move_to_track: str) -> None:
     from core.api import create_member_transaction
@@ -350,13 +348,8 @@ async def get_settings():
 async def update_settings(request: Request, payload: Annotated[UpdateSettingsRequestMSG, Form()]): # type: ignore
     "update the site settings"
     
-    logger.warning(request.context)
-    print(request.context, file=sys.stderr)
-    
     @sync_to_async
     def safe_update_settings() -> None:
-        logger.warning(request.context)
-        print(request.context, file=sys.stderr)
         obj = SiteSetting.get_solo()
         requires_save: set[str] = set()
 

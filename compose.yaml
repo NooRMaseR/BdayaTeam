@@ -98,21 +98,6 @@ services:
       redis:
         condition: service_started
 
-  # websocket (daphne)
-  daphne:
-    image: localhost/bdayateam/backend:latest
-    restart: always
-    env_file:
-      - ./backend/.env
-    command: ["uv", "run", "--no-dev", "daphne", "-b", "0.0.0.0", "-p", "8001", "BdayaTeam.asgi:application"]
-    # volumes:
-    #   - ./backend:/app #! debug only
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_started
-
   # The Frontend (Next.js)
   nextjs:
     build:

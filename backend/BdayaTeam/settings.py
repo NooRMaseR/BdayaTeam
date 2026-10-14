@@ -41,6 +41,15 @@ ALLOWED_HOSTS = (
     "testserver.local",
 )
 
+BOLT_API = (
+    "core.api:bolt",
+    "core.api:mounts",
+    "member.api:bolt",
+    "notifications.api:bolt",
+    "organizer.api:bolt",
+    "technical.api:bolt",
+)
+
 # Application definition
 
 INSTALLED_APPS = (

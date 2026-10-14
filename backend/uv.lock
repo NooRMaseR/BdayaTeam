@@ -150,7 +150,7 @@ wheels = [
 
 [[package]]
 name = "bdayateam"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "." }
 dependencies = [
     { name = "channels" },
@@ -199,7 +199,7 @@ requires-dist = [
     { name = "channels-redis", specifier = ">=4.3.0" },
     { name = "daphne", specifier = ">=4.2.3" },
     { name = "django", specifier = ">=6.1.1" },
-    { name = "django-bolt", specifier = "==0.11.1" },
+    { name = "django-bolt", specifier = "==0.12.0" },
     { name = "django-cleanup", specifier = ">=9.0.0" },
     { name = "django-cors-headers", specifier = ">=4.9.0" },
     { name = "django-imagekit", specifier = ">=6.1.1" },
@@ -608,9 +608,10 @@ wheels = [
 
 [[package]]
 name = "django-bolt"
-version = "0.11.1"
+version = "0.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "asgiref" },
     { name = "click" },
     { name = "django" },
     { name = "httpx" },
@@ -620,12 +621,18 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "uvloop", marker = "sys_platform != 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/99/97/41694e161f96eaa7c3d8f643d940c3fd6fce2951eff7616ccb47d835120b/django_bolt-0.11.1.tar.gz", hash = "sha256:bea87e119a7e4b6fa8f89e27192e9df3644d62805403acd10debf2825f5bb968", size = 1677803, upload-time = "2026-09-05T11:47:42.193Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9d/6a/6b186ce90c2a84ad49ee53749a34e2b75d70a614d7fa20afcf4f4d91d56f/django_bolt-0.12.0.tar.gz", hash = "sha256:8364693b41a51edc2d31f7d79be07dc31e22f68c9c9d2b15ea4525242fb7a0f7", size = 1963141, upload-time = "2026-10-11T12:43:31.012Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/69/c9/d6c71bd04bf23cb67688719f7732edb489f942059d2cbc24c279de1c7d8d/django_bolt-0.11.1-cp312-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:387d6c54db49f25dd91b1f9cbbb08b9fe175c9a3a94c7283b14f05bf7ff6b979", size = 10170551, upload-time = "2026-09-05T11:47:36.559Z" },
-    { url = "https://files.pythonhosted.org/packages/20/9a/ce26429ff6d5d7e6189f5ddf5cf374f912dbcd6e0b462e7ac13a2b6b94f0/django_bolt-0.11.1-cp312-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:7a707df63333dd0516eb5a2bda4f54bad3827c4d74d050a3056f4cfcc41f21dd", size = 5435347, upload-time = "2026-09-05T11:47:38.399Z" },
-    { url = "https://files.pythonhosted.org/packages/a6/ae/c0aeef777fe3204f8712906431d172d7fa9f1259dcfc3cde9f2093ef2b0b/django_bolt-0.11.1-cp312-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:398847ba38a371d69a4f05ef6a6758f8fe29972b06f77923b2209fb4be03837e", size = 5731859, upload-time = "2026-09-05T11:47:39.662Z" },
-    { url = "https://files.pythonhosted.org/packages/61/da/6fa9ec6503ccaf7a0cbb73d92c4a3f27cc093990d12dc8606fe02ceffadf/django_bolt-0.11.1-cp312-abi3-win_amd64.whl", hash = "sha256:9ea20aa2863d3b0135323e3edb237582185ea5068c192f8fc9f877c123c12863", size = 5041595, upload-time = "2026-09-05T11:47:40.995Z" },
+    { url = "https://files.pythonhosted.org/packages/45/cc/6ca744622431a42173731c6c35a60638ebb34892a0c19206f452f32ed7b9/django_bolt-0.12.0-cp312-abi3-macosx_10_12_x86_64.whl", hash = "sha256:561b3f7e5f1b26f51a3819c61bcdcb868299b173fdbbdb7c54fdf24725ac97ea", size = 5596008, upload-time = "2026-10-11T12:43:11.97Z" },
+    { url = "https://files.pythonhosted.org/packages/0f/47/5f3f2444ac1a2d3894b445b95b47ac3d31dd74f6b296223bb304834ba263/django_bolt-0.12.0-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:c02c31250e963edb9afd44c14d2401ddc7cd69aee265b6a26a692e18e372925b", size = 5158620, upload-time = "2026-10-11T12:43:14.079Z" },
+    { url = "https://files.pythonhosted.org/packages/be/12/b6cd45828e76807db2bbd4334bcb0320c2236a7ee5619cf52d0d335a37ce/django_bolt-0.12.0-cp312-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:dc77c91c8a036e5e7729be84085eaade4da66d7517c9d66da69b6dc2211044a0", size = 5524974, upload-time = "2026-10-11T12:43:15.854Z" },
+    { url = "https://files.pythonhosted.org/packages/21/b4/116fe0d58fabca3d6091d1ffd4451f97f31df9755bb55fd1f0de4a6e148d/django_bolt-0.12.0-cp312-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:18747c7f5e31c5951e919b30f2b7f2da43f84d07a80d1249aa99a9ccb6de7c69", size = 5806505, upload-time = "2026-10-11T12:43:17.893Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/f4/9b54c969bed883a5c801915719af5647d628ba6a677cc7ccfafd193ede9b/django_bolt-0.12.0-cp312-abi3-win_amd64.whl", hash = "sha256:4b690ef42226b81ceee840133f1f946dcc17e2a1232121dc5af85ace2c867873", size = 5125265, upload-time = "2026-10-11T12:43:20.049Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/15/5d6cd94bf2b16f546f5b0e838f579aa9cffab84d524ab7e44c052f425e38/django_bolt-0.12.0-cp314-cp314t-macosx_10_12_x86_64.whl", hash = "sha256:190a4149488a4b8cd5cbb6b5f213658292c4847790bb24ed4451a433b183ea24", size = 5592978, upload-time = "2026-10-11T12:43:22.198Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/d5/517e4f3751f82ca1a4d28c95d47a3573a0b24f7dacf9f4a549949b0ede0e/django_bolt-0.12.0-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:8add78684836f612b8ee18ba6b68d54ab6b51badcecd94b165bdff25274f9721", size = 5154340, upload-time = "2026-10-11T12:43:23.904Z" },
+    { url = "https://files.pythonhosted.org/packages/db/2b/99b6a816e1d634d8dd189b65a303622c432346981897795889f52a40bd4a/django_bolt-0.12.0-cp314-cp314t-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:aa8901242ddba004e648780c56ad7f2492288025f5f68dc1c733680e4c261a34", size = 5524675, upload-time = "2026-10-11T12:43:25.96Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/2c/273219993352338912b2faf4613516d2e44306805becd7b5a9ca43a23f40/django_bolt-0.12.0-cp314-cp314t-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:dbe255fa7fd4fdb00295ff53fb8be3f670c74ad1e647d9244f35f64d0bda5658", size = 5806465, upload-time = "2026-10-11T12:43:27.808Z" },
+    { url = "https://files.pythonhosted.org/packages/22/fe/4e50e55ad245b723776f63f5e4d7d2c724c0a8a4a3173250908dfb709013/django_bolt-0.12.0-cp314-cp314t-win_amd64.whl", hash = "sha256:cb8893542144861ee81313d751c5af7a68416ad6ee3c0a3cb0e501c652592154", size = 5117416, upload-time = "2026-10-11T12:43:29.333Z" },
 ]
 
 [[package]]

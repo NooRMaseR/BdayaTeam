@@ -1,27 +1,32 @@
-from member.models import Member
 from organizer.caches import fired_members_by_organizer_cache_key, members_by_organizer_cache_key
-from organizer.models import SiteSetting
 from organizer.serializers import SiteSettingsImagesMSGSerializer
-from technical.caches import members_by_technicals_cache_key
+from organizer import routing as org_websocket_routing
+from organizer.models import SiteSetting
 
-from .serializers import TrackMSGSerializer, TrackNameOnlyMSGSerializer
+from technical.caches import members_by_technicals_cache_key
+from technical import routing as tech_websocket_routing
+
 from .permissions import IsOrganizer, IsSuperUser, JWTCookiesAuthentication
+from .serializers import TrackMSGSerializer, TrackNameOnlyMSGSerializer
+from .caches import TRACKS_CACHE_KEY, test_auth_key, track_cache_key
 from .models import BdayaUser, Track, TrackCounter, UserRole
 from .tasks import delete_all_tracks, send_member_email
-from .caches import TRACKS_CACHE_KEY, test_auth_key, track_cache_key
+from .middleware import JWTSocketMiddleware
 from .auth import JWT_COOKIES_AUTH
-from . import api_schemas
+from . import api_schemas, routing as core_websocket_routing
 
 from django.db import IntegrityError, transaction, connection
 from django.utils.translation import gettext_lazy as _
 from django.db.utils import OperationalError
 from django.core.cache import cache, caches
 from asgiref.sync import sync_to_async
-from django.http import HttpResponse
 from django.conf import settings
 from django.contrib import auth
 
-from utils import DEFAULT_CACHE_DURATION, STORE, JSON_CONTENT_TYPE, generate_jwts_for_user, serializer_encoder
+from member.models import Member
+
+from utils import DEFAULT_CACHE_DURATION, STORE, generate_jwts_for_user, serializer_encoder
+from channels.routing import URLRouter
 from asgiref.sync import sync_to_async
 from typing import Annotated
 import asyncio
@@ -52,10 +57,24 @@ bolt = BoltAPI(
     django_middleware=settings.BOLT_MIDDLEWARE
 )
 
+mounts = BoltAPI()
+
+mounts.mount_asgi("/ws", 
+    JWTSocketMiddleware(
+        URLRouter(
+            [
+                *org_websocket_routing.websocket_urlpatterns,
+                *tech_websocket_routing.websocket_urlpatterns,
+                *core_websocket_routing.websocket_urlpatterns
+            ]
+        )
+    )
+)
 bolt.mount_django("/")
+
 register_health_checks(bolt)
 
-@sync_to_async(thread_sensitive=True)
+@sync_to_async
 def database_check() -> tuple[bool, str]:
     try:
         connection.ensure_connection()
@@ -133,8 +152,7 @@ async def logout(request: Request):
     
     this endpoint is also stores the token in the `revokation store`
     """
-    print(request.context)
-    
+    await cache.adelete(test_auth_key(request.context['user_id']))
     response = Response(status_code=204) \
     .delete_cookie("csrftoken") \
     .delete_cookie("sessionid") \
@@ -161,7 +179,7 @@ async def register(payload: api_schemas.RegisterRequestMSG):
     
     if collage_code_exists:
         errors["collage_code"] = str(_("collage_code_exists"))
-        
+    
     if errors:
         return JSON(errors, status.HTTP_400_BAD_REQUEST)
 
@@ -224,14 +242,12 @@ async def refresh_tokens(request: Request):
         max_age=tokens.access_exp,
         secure=True,
         httponly=True,
-        samesite='Lax'
     ).set_cookie(
         name='refresh_token',
         value=tokens.refresh,
         max_age=tokens.refresh_exp,
         secure=True,
         httponly=True,
-        samesite='Lax'
     )
     
     return response
@@ -322,7 +338,7 @@ async def get_all_tracks():
     cached = await cache.aget(TRACKS_CACHE_KEY)
     
     if cached:
-        return HttpResponse(cached, content_type=JSON_CONTENT_TYPE)
+        return Response(cached)
 
     query_set = Track.objects.defer("prefix").values(
         "id", "name", "image", "en_description", "ar_description"
@@ -333,7 +349,7 @@ async def get_all_tracks():
     encoded_data = serializer_encoder.encode(data)
     await cache.aset(TRACKS_CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     
-    return HttpResponse(encoded_data, content_type=JSON_CONTENT_TYPE)
+    return Response(encoded_data)
 
 @bolt.post('/tracks/', tags=["Track"], status_code=201, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsOrganizer])
 async def create_track(payload: Annotated[api_schemas.TrackCreateRequestMSG, Form()]):

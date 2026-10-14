@@ -10,6 +10,9 @@ from utils import STORE
 import tracemalloc
 import time
 import jwt
+import logging
+
+logger = logging.getLogger('middleware')
 
 async def get_user_from_token(raw_token: str) -> BdayaUser | AnonymousUser:
     if not raw_token:
@@ -75,16 +78,22 @@ class JWTSocketMiddleware(BaseMiddleware):
     async def __call__(self, scope, receive, send): # type: ignore
         headers = dict(scope.get('headers', []))
         scope['user'] = AnonymousUser()  # type: ignore
+        logger.info("called...")
         
         if cookies:= (headers.get(b'cookie') or headers.get(b'Cookie')):
+            logger.info("decoding...")
             cookie_str = cookies.decode()
             cookie_parser = SimpleCookie(cookie_str)
             
+            logger.info("getting access token...")
             token = cookie_parser.get('access_token')
             if token:
+                logger.info("access token found")
                 scope['user'] = await get_user_from_token(token.value) # type: ignore
+                logger.info("user authed")
         
         if scope['user'].is_anonymous:
+            logger.info("user is anonymous")
             await send({
                 "type": "websocket.close",
                 "code": 4001
