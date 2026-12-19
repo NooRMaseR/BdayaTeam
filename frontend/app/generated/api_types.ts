@@ -34,8 +34,11 @@ export interface paths {
         };
         /**
          * Readiness check with dependency checks.
-         * @description Returns:
-         *         Dictionary with readiness status and checks
+         * @description A readiness probe reads only the status code. Thus a failed check gives
+         *     status 503 with the same body.
+         *
+         *     Returns:
+         *         Dictionary with readiness status and checks, or a 503 response
          */
         get: operations["get_ready_handler"];
         put?: never;
@@ -209,174 +212,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/technical/tasks/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** get all created tasks */
-        get: operations["get_tech_get_all"];
-        put?: never;
-        /** create a task */
-        post: operations["post_add_task"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/technical/tasks/{task_id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** get one task */
-        get: operations["get_get_one_task"];
-        /** update task info */
-        put: operations["put_update_task"];
-        post?: never;
-        /**
-         * delete task
-         * @description delete a task and all sent tasks to this task
-         */
-        delete: operations["delete_delete_task"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/technical/tasks/{task_id}/recived/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** get recived tasks from members */
-        get: operations["get_get_recived_tasks_from_members"];
-        put?: never;
-        /** sign a task with a `degree` and `message` */
-        post: operations["post_sign_task"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/technical/members/{track_name}/with-tasks/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** get all track members with their sent tasks */
-        get: operations["get_get_members"];
-        /** update a reviewed task */
-        put: operations["put_update_member_task"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/technical/extension/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_get_extensions"];
-        put: operations["put_update_extensions"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/organizer/members/{track_name}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** get track members who's not fired with attendances */
-        get: operations["get_get_unfireed_track_members"];
-        put?: never;
-        /**
-         * edit a member from DataGrid
-         * @description if the `field=track` then it deletes the user and creates a new user with the new `track`
-         */
-        post: operations["post_edit_member_grid"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/organizer/members/{track_name}/fired/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** get track fired members with attendances */
-        get: operations["get_get_fired_track_members"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/organizer/attendance/{track_name}/days/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** get track days for the attendace */
-        get: operations["get_get_attendance_days"];
-        /** update day */
-        put: operations["put_update_day"];
-        /** create day */
-        post: operations["post_create_day"];
-        /** delete day */
-        delete: operations["delete_delete_day"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/organizer/settings/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** get the site settings */
-        get: operations["get_get_settings"];
-        /** update the site settings */
-        put: operations["put_update_settings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/member/tasks/": {
         parameters: {
             query?: never;
@@ -500,6 +335,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizer/members/{track_name}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get track members who's not fired with attendances */
+        get: operations["get_get_unfireed_track_members"];
+        put?: never;
+        /**
+         * edit a member from DataGrid
+         * @description if the `field=track` then it deletes the user and creates a new user with the new `track`
+         */
+        post: operations["post_edit_member_grid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizer/members/{track_name}/fired/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get track fired members with attendances */
+        get: operations["get_get_fired_track_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizer/attendance/{track_name}/days/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get track days for the attendace */
+        get: operations["get_get_attendance_days"];
+        /** update day */
+        put: operations["put_update_day"];
+        /** create day */
+        post: operations["post_create_day"];
+        /** delete day */
+        delete: operations["delete_delete_day"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizer/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get the site settings */
+        get: operations["get_get_settings"];
+        /** update the site settings */
+        put: operations["put_update_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/technical/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get all created tasks */
+        get: operations["get_tech_get_all"];
+        put?: never;
+        /** create a task */
+        post: operations["post_add_task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/technical/tasks/{task_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get one task */
+        get: operations["get_get_one_task"];
+        /** update task info */
+        put: operations["put_update_task"];
+        post?: never;
+        /**
+         * delete task
+         * @description delete a task and all sent tasks to this task
+         */
+        delete: operations["delete_delete_task"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/technical/tasks/{task_id}/recived/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get recived tasks from members */
+        get: operations["get_get_recived_tasks_from_members"];
+        put?: never;
+        /** sign a task with a `degree` and `message` */
+        post: operations["post_sign_task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/technical/members/{track_name}/with-tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get all track members with their sent tasks */
+        get: operations["get_get_members"];
+        /** update a reviewed task */
+        put: operations["put_update_member_task"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/technical/extension/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_get_extensions"];
+        put: operations["put_update_extensions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -530,6 +533,12 @@ export interface components {
         TrackNameOnlyMSGSerializer: {
             id: number;
             name: string;
+            /**
+             * @description URL-safe identifier
+             * @example my-blog-post
+             * @example article_123
+             */
+            slug: string;
         };
         /** DetailError */
         DetailError: {
@@ -584,6 +593,12 @@ export interface components {
         TrackMSGSerializer: {
             id: number;
             name: string;
+            /**
+             * @description URL-safe identifier
+             * @example my-blog-post
+             * @example article_123
+             */
+            slug: string;
             en_description: string;
             ar_description: string;
             image: string;
@@ -606,6 +621,18 @@ export interface components {
             unsigned_tasks_count: number;
             /** @default false */
             can_recive_tasks_after_expiration: boolean;
+        };
+        /** MemberProfileMSGSerializer */
+        MemberProfileMSGSerializer: {
+            absents: number;
+            track: components["schemas"]["TrackNameOnlyMSGSerializer"];
+            total_tasks_sent: number;
+            missing_tasks: number;
+            name: string;
+            code: string;
+            status: string;
+            /** @default [] */
+            tasks: components["schemas"]["RecivedTaskMSGSerializer"][];
         };
         /** RecivedTaskMSGSerializer */
         RecivedTaskMSGSerializer: {
@@ -633,76 +660,15 @@ export interface components {
             file: string;
             file_name: string;
         };
-        /** TaskSignRequestMSG */
-        TaskSignRequestMSG: {
-            degree: number;
-            technical_notes: string;
+        /** SubscriptionRequestMSG */
+        SubscriptionRequestMSG: {
+            endpoint: string;
+            auth: string;
+            p256dh: string;
         };
-        /** MemberTechnicalMSGSerializer */
-        MemberTechnicalMSGSerializer: {
-            code: string;
-            name: string;
-            email: string;
-            collage_code: string;
-            phone_number: string;
-            bonus: number;
-            track: components["schemas"]["TrackNameOnlyMSGSerializer"];
-            status: components["schemas"]["MemberStatus"];
-            /** @default [] */
-            tasks: components["schemas"]["RecivedTaskSmallMSGSerializer"][];
-        };
-        /**
-         * MemberStatus
-         * @enum {string}
-         */
-        MemberStatus: "normal" | "warning 1" | "warning 2" | "fired";
-        /** RecivedTaskSmallMSGSerializer */
-        RecivedTaskSmallMSGSerializer: {
-            id: number;
-            task: components["schemas"]["TaskSmallMSGSerializer"];
-            member_code: string;
-            /** @default null */
-            signed_by: components["schemas"]["SignedMSGBy"] | null;
-            /** @default null */
-            notes: string | null;
-            /** @default null */
-            technical_notes: string | null;
-            /** @default null */
-            degree: number | null;
-        };
-        /** TaskSmallMSGSerializer */
-        TaskSmallMSGSerializer: {
-            id: number;
-            task_number: number;
-        };
-        /** SignedMSGBy */
-        SignedMSGBy: {
-            id: number;
-            username: string;
-        };
-        /** TechnicalMembersTasksUpdateRequestMSG */
-        TechnicalMembersTasksUpdateRequestMSG: {
-            /** @description Positive integer (> 0) */
-            task_id: number;
-            code: string;
-            value: number | string;
-            field: components["schemas"]["MemberTechEditType"];
-        };
-        /**
-         * MemberTechEditType
-         * @enum {string}
-         */
-        MemberTechEditType: "notes" | "degree";
-        /** TrackExtenstionsSerializer */
-        TrackExtenstionsSerializer: {
-            track: components["schemas"]["TrackNameOnlyMSGSerializer"];
-            /** @default [] */
-            extensions: string[];
-        };
-        /** TrackExtensionsRequestMSG */
-        TrackExtensionsRequestMSG: {
-            /** @default [] */
-            extensions: string[];
+        /** UnsubscribeRequestMSG */
+        UnsubscribeRequestMSG: {
+            endpoint: string;
         };
         /** MemberORGMSGSerializer */
         MemberORGMSGSerializer: {
@@ -717,6 +683,11 @@ export interface components {
             /** @default [] */
             attendances: components["schemas"]["AttendanceMSGSerializer"][];
         };
+        /**
+         * MemberStatus
+         * @enum {string}
+         */
+        MemberStatus: "normal" | "warning 1" | "warning 2" | "fired";
         /** AttendanceMSGSerializer */
         AttendanceMSGSerializer: {
             date: components["schemas"]["AttendanceDayMSGSerializer"];
@@ -778,27 +749,71 @@ export interface components {
             /** @default [] */
             organizer_can_edit: string[];
         };
-        /** MemberProfileMSGSerializer */
-        MemberProfileMSGSerializer: {
-            absents: number;
-            track: components["schemas"]["TrackNameOnlyMSGSerializer"];
-            total_tasks_sent: number;
-            missing_tasks: number;
-            name: string;
+        /** TaskSignRequestMSG */
+        TaskSignRequestMSG: {
+            degree: number;
+            technical_notes: string;
+        };
+        /** MemberTechnicalMSGSerializer */
+        MemberTechnicalMSGSerializer: {
             code: string;
-            status: string;
+            name: string;
+            email: string;
+            collage_code: string;
+            phone_number: string;
+            bonus: number;
+            track: components["schemas"]["TrackNameOnlyMSGSerializer"];
+            status: components["schemas"]["MemberStatus"];
             /** @default [] */
-            tasks: components["schemas"]["RecivedTaskMSGSerializer"][];
+            tasks: components["schemas"]["RecivedTaskSmallMSGSerializer"][];
         };
-        /** SubscriptionRequestMSG */
-        SubscriptionRequestMSG: {
-            endpoint: string;
-            auth: string;
-            p256dh: string;
+        /** RecivedTaskSmallMSGSerializer */
+        RecivedTaskSmallMSGSerializer: {
+            id: number;
+            task: components["schemas"]["TaskSmallMSGSerializer"];
+            member_code: string;
+            /** @default null */
+            signed_by: components["schemas"]["SignedMSGBy"] | null;
+            /** @default null */
+            notes: string | null;
+            /** @default null */
+            technical_notes: string | null;
+            /** @default null */
+            degree: number | null;
         };
-        /** UnsubscribeRequestMSG */
-        UnsubscribeRequestMSG: {
-            endpoint: string;
+        /** TaskSmallMSGSerializer */
+        TaskSmallMSGSerializer: {
+            id: number;
+            task_number: number;
+        };
+        /** SignedMSGBy */
+        SignedMSGBy: {
+            id: number;
+            username: string;
+        };
+        /** TechnicalMembersTasksUpdateRequestMSG */
+        TechnicalMembersTasksUpdateRequestMSG: {
+            /** @description Positive integer (> 0) */
+            task_id: number;
+            code: string;
+            value: number | string;
+            field: components["schemas"]["MemberTechEditType"];
+        };
+        /**
+         * MemberTechEditType
+         * @enum {string}
+         */
+        MemberTechEditType: "notes" | "degree";
+        /** TrackExtenstionsSerializer */
+        TrackExtenstionsSerializer: {
+            track: components["schemas"]["TrackNameOnlyMSGSerializer"];
+            /** @default [] */
+            extensions: string[];
+        };
+        /** TrackExtensionsRequestMSG */
+        TrackExtensionsRequestMSG: {
+            /** @default [] */
+            extensions: string[];
         };
     };
     responses: never;
@@ -938,6 +953,20 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
         };
     };
     post_register: {
@@ -1016,6 +1045,20 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
         };
     };
     get_test_auth: {
@@ -1034,6 +1077,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestAuthResponseMSG"];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
                 };
             };
         };
@@ -1076,14 +1133,6 @@ export interface operations {
                     /** Format: binary */
                     image: string;
                 };
-                "application/x-www-form-urlencoded": {
-                    name: string;
-                    prefix: string;
-                    en_description: string;
-                    ar_description: string;
-                    /** Format: binary */
-                    image: string;
-                };
             };
         };
         responses: {
@@ -1096,6 +1145,32 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
             /** @description Validation Error - Request data failed validation */
             422: {
                 headers: {
@@ -1103,7 +1178,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description List of validation errors */
                         detail: {
                             /**
                              * @description Error type
@@ -1125,7 +1199,7 @@ export interface operations {
                             msg: string;
                             /** @description The input value that caused the error (optional) */
                             input?: unknown;
-                        }[];
+                        }[] | string;
                     };
                 };
             };
@@ -1152,6 +1226,38 @@ export interface operations {
                     "application/json": components["schemas"]["TrackMSGSerializer"];
                 };
             };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
         };
     };
     delete_delete: {
@@ -1175,6 +1281,64 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
         };
     };
     delete_reset_all: {
@@ -1195,867 +1359,29 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
-        };
-    };
-    get_tech_get_all: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
                 headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskMSGSerializer"][];
-                };
-            };
-        };
-    };
-    post_add_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Form data */
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    /** @description Positive integer (> 0) */
-                    task_number: number;
-                    expires_at: string;
-                    description: string;
-                    /** @default [] */
-                    links?: string[];
-                    /** @default [] */
-                    images?: string[];
-                    /** @default false */
-                    can_recive_tasks_after_expiration?: boolean;
-                };
-                "application/x-www-form-urlencoded": {
-                    /** @description Positive integer (> 0) */
-                    task_number: number;
-                    expires_at: string;
-                    description: string;
-                    /** @default [] */
-                    links?: string[];
-                    /** @default [] */
-                    images?: string[];
-                    /** @default false */
-                    can_recive_tasks_after_expiration?: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskMSGSerializer"];
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
-                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
+                        /** @description Error message */
+                        detail: string;
                     };
                 };
             };
-        };
-    };
-    get_get_one_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter task_id */
-                task_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskMSGSerializer"];
-                };
-            };
-        };
-    };
-    put_update_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter task_id */
-                task_id: number;
-            };
-            cookie?: never;
-        };
-        /** @description Form data */
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    /** @description Positive integer (> 0) */
-                    task_number: number;
-                    expires_at: string;
-                    description: string;
-                    /** @default [] */
-                    links?: string[];
-                    /** @default [] */
-                    images?: string[];
-                    /** @default false */
-                    can_recive_tasks_after_expiration?: boolean;
-                };
-                "application/x-www-form-urlencoded": {
-                    /** @description Positive integer (> 0) */
-                    task_number: number;
-                    expires_at: string;
-                    description: string;
-                    /** @default [] */
-                    links?: string[];
-                    /** @default [] */
-                    images?: string[];
-                    /** @default false */
-                    can_recive_tasks_after_expiration?: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    delete_delete_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter task_id */
-                task_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-        };
-    };
-    get_get_recived_tasks_from_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter task_id */
-                task_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecivedTaskMSGSerializer"][];
-                };
-            };
-        };
-    };
-    post_sign_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter task_id */
-                task_id: number;
-            };
-            cookie?: never;
-        };
-        /** @description Request body for payload */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TaskSignRequestMSG"];
-            };
-        };
-        responses: {
-            /** @description Successful response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    get_get_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter track_name */
-                track_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemberTechnicalMSGSerializer"][];
-                };
-            };
-        };
-    };
-    put_update_member_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter track_name */
-                track_name: string;
-            };
-            cookie?: never;
-        };
-        /** @description Request body for payload */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TechnicalMembersTasksUpdateRequestMSG"];
-            };
-        };
-        responses: {
-            /** @description Successful response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    get_get_extensions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrackExtenstionsSerializer"];
-                };
-            };
-        };
-    };
-    put_update_extensions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Request body for payload */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TrackExtensionsRequestMSG"];
-            };
-        };
-        responses: {
-            /** @description Successful response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    get_get_unfireed_track_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter track_name */
-                track_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemberORGMSGSerializer"][];
-                };
-            };
-        };
-    };
-    post_edit_member_grid: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter track_name */
-                track_name: string;
-            };
-            cookie?: never;
-        };
-        /** @description Request body for payload */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberEditGridRequestMSG"];
-            };
-        };
-        responses: {
-            /** @description Successful response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    get_get_fired_track_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter track_name */
-                track_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemberORGMSGSerializer"][];
-                };
-            };
-        };
-    };
-    get_get_attendance_days: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter track_name */
-                track_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AttendanceDayMSGSerializer"][];
-                };
-            };
-        };
-    };
-    put_update_day: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter track_name */
-                track_name: string;
-            };
-            cookie?: never;
-        };
-        /** @description Request body for payload */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DayUpdateRequestMSG"];
-            };
-        };
-        responses: {
-            /** @description Successful response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    post_create_day: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter track_name */
-                track_name: string;
-            };
-            cookie?: never;
-        };
-        /** @description Request body for payload */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DayRequestMSG"];
-            };
-        };
-        responses: {
-            /** @description Successful response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AttendanceDayMSGSerializer"];
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    delete_delete_day: {
-        parameters: {
-            query: {
-                /** @description Parameter day */
-                day: string;
-            };
-            header?: never;
-            path: {
-                /** @description Parameter track_name */
-                track_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-        };
-    };
-    get_get_settings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SiteSettingsMSGSerializer"];
-                };
-            };
-        };
-    };
-    put_update_settings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Form data */
-        requestBody?: {
-            content: {
-                "multipart/form-data": {
-                    /** @default false */
-                    is_register_enabled?: boolean;
-                    /** @default [] */
-                    organizer_can_edit?: string[];
-                    /**
-                     * Format: binary
-                     * @default null
-                     */
-                    site_image?: string;
-                    /**
-                     * Format: binary
-                     * @default null
-                     */
-                    hero_image?: string;
-                };
-                "application/x-www-form-urlencoded": {
-                    /** @default false */
-                    is_register_enabled?: boolean;
-                    /** @default [] */
-                    organizer_can_edit?: string[];
-                    /**
-                     * Format: binary
-                     * @default null
-                     */
-                    site_image?: string;
-                    /**
-                     * Format: binary
-                     * @default null
-                     */
-                    hero_image?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error - Request data failed validation */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description List of validation errors */
-                        detail: {
-                            /**
-                             * @description Error type
-                             * @example validation_error
-                             */
-                            type: string;
-                            /**
-                             * @description Location of the error (field path)
-                             * @example [
-                             *       "body",
-                             *       "is_active"
-                             *     ]
-                             */
-                            loc: (string | number)[];
-                            /**
-                             * @description Error message
-                             * @example Expected `bool`, got `int`
-                             */
-                            msg: string;
-                            /** @description The input value that caused the error (optional) */
-                            input?: unknown;
-                        }[];
+                        /** @description Error message */
+                        detail: string;
                     };
                 };
             };
@@ -2079,6 +1405,32 @@ export interface operations {
                     "application/json": components["schemas"]["TaskMSGSerializer"][];
                 };
             };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
         };
     };
     post_submit_task: {
@@ -2094,15 +1446,6 @@ export interface operations {
                 "multipart/form-data": {
                     /** @description Positive integer (> 0) */
                     task_id: number;
-                    /** @default null */
-                    notes?: string;
-                    /** @default [] */
-                    files?: string[];
-                };
-                "application/x-www-form-urlencoded": {
-                    /** @description Positive integer (> 0) */
-                    task_id: number;
-                    /** @default null */
                     notes?: string;
                     /** @default [] */
                     files?: string[];
@@ -2119,6 +1462,32 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
             /** @description Validation Error - Request data failed validation */
             422: {
                 headers: {
@@ -2126,7 +1495,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description List of validation errors */
                         detail: {
                             /**
                              * @description Error type
@@ -2148,7 +1516,7 @@ export interface operations {
                             msg: string;
                             /** @description The input value that caused the error (optional) */
                             input?: unknown;
-                        }[];
+                        }[] | string;
                     };
                 };
             };
@@ -2175,6 +1543,52 @@ export interface operations {
                     "application/json": components["schemas"]["MemberProfileMSGSerializer"];
                 };
             };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
         };
     };
     get_get_editable_task: {
@@ -2198,43 +1612,30 @@ export interface operations {
                     "application/json": components["schemas"]["RecivedTaskMSGSerializer"];
                 };
             };
-        };
-    };
-    put_update_my_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Parameter sent_task_id */
-                sent_task_id: number;
-            };
-            cookie?: never;
-        };
-        /** @description Form data */
-        requestBody?: {
-            content: {
-                "multipart/form-data": {
-                    /** @default null */
-                    notes?: string;
-                    /** @default [] */
-                    files?: string[];
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
                 };
-                "application/x-www-form-urlencoded": {
-                    /** @default null */
-                    notes?: string;
-                    /** @default [] */
-                    files?: string[];
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
                 };
             };
-        };
-        responses: {
-            /** @description Successful response */
-            204: {
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
                 };
             };
             /** @description Validation Error - Request data failed validation */
@@ -2244,7 +1645,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description List of validation errors */
                         detail: {
                             /**
                              * @description Error type
@@ -2266,7 +1666,97 @@ export interface operations {
                             msg: string;
                             /** @description The input value that caused the error (optional) */
                             input?: unknown;
-                        }[];
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    put_update_my_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter sent_task_id */
+                sent_task_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description Form data */
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    notes?: string;
+                    /** @default [] */
+                    files?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
                     };
                 };
             };
@@ -2293,6 +1783,52 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
         };
     };
     post_save_subscription: {
@@ -2316,6 +1852,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
                 };
             };
             /** @description Validation Error - Request data failed validation */
@@ -2374,6 +1924,1582 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description List of validation errors */
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    get_get_unfireed_track_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter track_name */
+                track_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberORGMSGSerializer"][];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    post_edit_member_grid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter track_name */
+                track_name: string;
+            };
+            cookie?: never;
+        };
+        /** @description Request body for payload */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberEditGridRequestMSG"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    get_get_fired_track_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter track_name */
+                track_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberORGMSGSerializer"][];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    get_get_attendance_days: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter track_name */
+                track_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceDayMSGSerializer"][];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    put_update_day: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter track_name */
+                track_name: string;
+            };
+            cookie?: never;
+        };
+        /** @description Request body for payload */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayUpdateRequestMSG"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    post_create_day: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter track_name */
+                track_name: string;
+            };
+            cookie?: never;
+        };
+        /** @description Request body for payload */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayRequestMSG"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceDayMSGSerializer"];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    delete_delete_day: {
+        parameters: {
+            query: {
+                /** @description Parameter day */
+                day: string;
+            };
+            header?: never;
+            path: {
+                /** @description Parameter track_name */
+                track_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    get_get_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsMSGSerializer"];
+                };
+            };
+        };
+    };
+    put_update_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Form data */
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** @default false */
+                    is_register_enabled?: boolean;
+                    /** @default [] */
+                    organizer_can_edit?: string[];
+                    /** Format: binary */
+                    site_image?: string;
+                    /** Format: binary */
+                    hero_image?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    get_tech_get_all: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskMSGSerializer"][];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    post_add_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Form data */
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description Positive integer (> 0) */
+                    task_number: number;
+                    /** Format: date-time */
+                    expires_at: string;
+                    description: string;
+                    /** @default [] */
+                    links?: string[];
+                    /** @default [] */
+                    images?: string[];
+                    /** @default false */
+                    can_recive_tasks_after_expiration?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    get_get_one_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter task_id */
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskMSGSerializer"];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    put_update_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter task_id */
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description Form data */
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description Positive integer (> 0) */
+                    task_number: number;
+                    /** Format: date-time */
+                    expires_at: string;
+                    description: string;
+                    /** @default [] */
+                    links?: string[];
+                    /** @default [] */
+                    images?: string[];
+                    /** @default false */
+                    can_recive_tasks_after_expiration?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    delete_delete_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter task_id */
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    get_get_recived_tasks_from_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter task_id */
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecivedTaskMSGSerializer"][];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    post_sign_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter task_id */
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description Request body for payload */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskSignRequestMSG"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    get_get_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter track_name */
+                track_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberTechnicalMSGSerializer"][];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    put_update_member_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Parameter track_name */
+                track_name: string;
+            };
+            cookie?: never;
+        };
+        /** @description Request body for payload */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TechnicalMembersTasksUpdateRequestMSG"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Validation Error - Request data failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: {
+                            /**
+                             * @description Error type
+                             * @example validation_error
+                             */
+                            type: string;
+                            /**
+                             * @description Location of the error (field path)
+                             * @example [
+                             *       "body",
+                             *       "is_active"
+                             *     ]
+                             */
+                            loc: (string | number)[];
+                            /**
+                             * @description Error message
+                             * @example Expected `bool`, got `int`
+                             */
+                            msg: string;
+                            /** @description The input value that caused the error (optional) */
+                            input?: unknown;
+                        }[] | string;
+                    };
+                };
+            };
+        };
+    };
+    get_get_extensions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackExtenstionsSerializer"];
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    put_update_extensions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Request body for payload */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackExtensionsRequestMSG"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized - The request has no valid credential */
+            401: {
+                headers: {
+                    /** @description The authentication challenge of the route */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Forbidden - A guard of the route denies the user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error message */
+                        detail: string;
+                    };
                 };
             };
             /** @description Validation Error - Request data failed validation */

@@ -66,7 +66,7 @@ export async function refreshToken(options: MiddlewareCallbackParams & {
 
 
 export function getHomeUrl(user: UserAuth['user']): string {
-    return user?.role === "member" || user?.role === 'technical' ? `/${user?.role}/${user?.track?.name}` : `/${user?.role}`;
+    return user?.role === "member" || user?.role === 'technical' ? `/${user?.role}/${user?.track?.slug}` : `/${user?.role}`;
 }
 
 export function formatTime(totalSeconds: number) {

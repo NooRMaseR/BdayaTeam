@@ -1,5 +1,3 @@
-import sys
-
 from core.auth import JWT_COOKIES_AUTH
 from core.permissions import (
     IsOrganizer,
@@ -47,6 +45,8 @@ from datetime import date
 from django_bolt import BoltAPI, IsAuthenticated, Request, Response, status
 from django_bolt.exceptions import Forbidden, NotFound, BadRequest
 from django_bolt.param_functions import Form
+from django_bolt.serializers import Slug
+
 
 bolt = BoltAPI(
     prefix="/api/organizer/",
@@ -67,7 +67,7 @@ def move_member_to_another_track(code: str, current_track: str, move_to_track: s
             "bdaya_user__phone_number",
         ),
         code=code,
-        track__name=current_track,
+        track__slug=current_track,
     )
     track = get_object_or_404(Track.objects.only("id"), name=move_to_track)
 
@@ -83,15 +83,14 @@ def move_member_to_another_track(code: str, current_track: str, move_to_track: s
     )
 
 
-@bolt.get("/members/{track_name}/", tags=["Organizer"], response_model=list[MemberORGMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnicalOrOrganizer])
-async def get_unfireed_track_members(request: Request, track_name: str):
+@bolt.get("/members/{track_name}/", tags=["Organizer"], response_model=list[MemberORGMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsTechnicalOrOrganizer])
+async def get_unfireed_track_members(request: Request, track_name: Slug):
     "get track members who's not fired with attendances"
     
     USER: BdayaUser = request.user
-    TRACK = track_name.replace("%20", " ")
     track: Track = USER.track  # type: ignore
 
-    if USER.is_technical and track.name != TRACK:
+    if USER.is_technical and track.slug != track_name:
         raise Forbidden(detail=f"Not Your Track {USER.username}")
 
     CACHE_KEY = members_by_organizer_cache_key(track_name)
@@ -99,7 +98,7 @@ async def get_unfireed_track_members(request: Request, track_name: str):
         return wrap_compressed_http_response(cached_data)
 
     try:
-        target_track = await Track.objects.only("id", "name").aget(name=TRACK)
+        target_track = await Track.objects.only("id", "name").aget(slug=track_name)
     except Track.DoesNotExist:
         raise NotFound(detail=f"Track {track_name} does not exists")
     
@@ -121,16 +120,14 @@ async def get_unfireed_track_members(request: Request, track_name: str):
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
 
-
-@bolt.get("/members/{track_name}/fired/", tags=["Organizer"], response_model=list[MemberORGMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnicalOrOrganizer])
-async def get_fired_track_members(request: Request, track_name: str):
+@bolt.get("/members/{track_name}/fired/", tags=["Organizer"], response_model=list[MemberORGMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsTechnicalOrOrganizer])
+async def get_fired_track_members(request: Request, track_name: Slug):
     "get track fired members with attendances"
     
     USER: BdayaUser = request.user
-    TRACK = track_name.replace("%20", " ")
     track: Track = USER.track  # type: ignore
 
-    if USER.is_technical and track.name != TRACK:
+    if USER.is_technical and track.slug != track_name:
         raise Forbidden(detail=f"Not Your Track {USER.username}")
 
     CACHE_KEY = fired_members_by_organizer_cache_key(track_name)
@@ -138,7 +135,7 @@ async def get_fired_track_members(request: Request, track_name: str):
         return wrap_compressed_http_response(cached_data)
 
     try:
-        target_track = await Track.objects.only("id", "name").aget(name=TRACK)
+        target_track = await Track.objects.only("id", "name").aget(slug=track_name)
     except Track.DoesNotExist:
         raise NotFound(detail=f"Track {track_name} does not exists")
     
@@ -160,16 +157,14 @@ async def get_fired_track_members(request: Request, track_name: str):
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
 
-
-@bolt.post("/members/{track_name}/", status_code=204, tags=["Organizer"], auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsOrganizer])
-async def edit_member_grid(request: Request, track_name: str, payload: MemberEditGridRequestMSG):
+@bolt.post("/members/{track_name}/", status_code=204, tags=["Organizer"], auth=[JWT_COOKIES_AUTH], guards=[IsOrganizer])
+async def edit_member_grid(request: Request, track_name: Slug, payload: MemberEditGridRequestMSG):
     """edit a member from DataGrid
     
     if the `field=track` then it deletes the user and creates a new user with the new `track`
     """
     
-    USER: BdayaUser = request.user
-    TRACK = track_name.replace("%20", " ")
+    user_id: int = request.context['auth_claims']['sub']
     CACHE_KEY = members_by_organizer_cache_key(track_name)
 
     try:
@@ -191,7 +186,7 @@ async def edit_member_grid(request: Request, track_name: str, payload: MemberEdi
                         ).update(
                             status=AttendanceStatus(payload.value),
                             excuse_reason=payload.excuse,
-                            by=USER,
+                            by_id=user_id,
                         )
                         cache.delete(CACHE_KEY)
                     else:
@@ -205,14 +200,14 @@ async def edit_member_grid(request: Request, track_name: str, payload: MemberEdi
                             )
 
                         Attendance.objects.create(
-                            member=member, date=day, status=payload.value, by=USER
+                            member=member, date=day, status=payload.value, by_id=user_id
                         )
                         cache.delete(CACHE_KEY)
                         return Response(status_code=status.HTTP_204_NO_CONTENT)
                 case MemberEditType.DATA:
                     if payload.field == "track":
                         move_member_to_another_track(
-                            payload.code, TRACK, str(payload.value)
+                            payload.code, track_name, str(payload.value)
                         )
                         cache.delete_many(
                             [
@@ -234,7 +229,7 @@ async def edit_member_grid(request: Request, track_name: str, payload: MemberEdi
                         cache.delete_many(
                             [
                                 CACHE_KEY,
-                                fired_members_by_organizer_cache_key(TRACK)
+                                fired_members_by_organizer_cache_key(track_name)
                             ]
                         )
                 case _:
@@ -244,46 +239,43 @@ async def edit_member_grid(request: Request, track_name: str, payload: MemberEdi
 
     return await safe_transaction()
 
-@bolt.get("/attendance/{track_name}/days/", response_model=list[AttendanceDayMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnicalOrOrganizer])
-async def get_attendance_days(track_name: str):
+@bolt.get("/attendance/{track_name}/days/", response_model=list[AttendanceDayMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsTechnicalOrOrganizer])
+async def get_attendance_days(track_name: Slug):
     "get track days for the attendace"
     
-    TRACK = track_name.replace("%20", " ")
-    CACHE_KEY = attendance_cache_key(TRACK)
+    CACHE_KEY = attendance_cache_key(track_name)
 
     if data := await cache.aget(CACHE_KEY):
         return wrap_compressed_http_response(data)
 
-    days = AttendanceAllowedDay.objects.filter(track__name=TRACK).values("id", "day")
+    days = AttendanceAllowedDay.objects.filter(track__slug=track_name).values("id", "day")
 
     data = await AttendanceDayMSGSerializer.afrom_queryset_values(days)
     encoded_data = encode_compress(data)
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
 
-@bolt.post("/attendance/{track_name}/days/", status_code=201, response_model=AttendanceDayMSGSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsOrganizer])
-async def create_day(track_name: str, payload: DayRequestMSG):
+@bolt.post("/attendance/{track_name}/days/", status_code=201, response_model=AttendanceDayMSGSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsOrganizer])
+async def create_day(track_name: Slug, payload: DayRequestMSG):
     "create day"
     
-    TRACK = track_name.replace("%20", " ")
-
     try:
         if await AttendanceAllowedDay.objects.filter(
-            day=payload.day, track__name=TRACK
+            day=payload.day, track__slug=track_name
         ).aexists():
             raise BadRequest(detail="this day already exists.")
 
         try:
-            track = await Track.objects.only("id").aget(name=TRACK)
+            track = await Track.objects.only("id").aget(slug=track_name)
         except Track.DoesNotExist:
-            raise NotFound(detail=f"Track {TRACK} Does Not Exists")
+            raise NotFound(detail=f"Track {track_name} Does Not Exists")
 
         attendance = await AttendanceAllowedDay.objects.acreate(
             day=payload.day, track=track
         )
         encoded_data = AttendanceDayMSGSerializer(id=attendance.pk, day=attendance.day).encode()
 
-        cache.delete(attendance_cache_key(TRACK))
+        cache.delete(attendance_cache_key(track_name))
         return Response(encoded_data, status_code=status.HTTP_201_CREATED)
     except ValidationError as e:
         return Response(
@@ -291,32 +283,28 @@ async def create_day(track_name: str, payload: DayRequestMSG):
             status_code=status.HTTP_400_BAD_REQUEST
         )
 
-@bolt.delete("/attendance/{track_name}/days/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsOrganizer])
-async def delete_day(track_name: str, day: str):
+@bolt.delete("/attendance/{track_name}/days/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsOrganizer])
+async def delete_day(track_name: Slug, day: str):
     "delete day"
     
-    TRACK = track_name.replace("%20", " ")
-
     try:
         formated_day = date.fromisoformat(day)
     except:
         raise BadRequest(detail="Invalid date Format")
 
-    await AttendanceAllowedDay.objects.filter(day=formated_day, track__name=TRACK).adelete()
-    cache.delete(attendance_cache_key(TRACK))
+    await AttendanceAllowedDay.objects.filter(day=formated_day, track__slug=track_name).adelete()
+    cache.delete(attendance_cache_key(track_name))
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-@bolt.put("/attendance/{track_name}/days/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsOrganizer])
-async def update_day(track_name: str, payload: DayUpdateRequestMSG):
+@bolt.put("/attendance/{track_name}/days/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsOrganizer])
+async def update_day(track_name: Slug, payload: DayUpdateRequestMSG):
     "update day"
     
-    TRACK = track_name.replace("%20", " ")
-
     try:
         attendace = await (
             AttendanceAllowedDay.objects.only("day").aget(
-                track__name=TRACK,
+                track__slug=track_name,
                 day=payload.oldDay,
             )
         )
@@ -328,7 +316,7 @@ async def update_day(track_name: str, payload: DayUpdateRequestMSG):
 
     attendace.day = payload.newDay
     await attendace.asave()
-    cache.delete(attendance_cache_key(TRACK))
+    cache.delete(attendance_cache_key(track_name))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @bolt.get("/settings/", response_model=SiteSettingsMSGSerializer)
@@ -338,7 +326,7 @@ async def get_settings():
     if cached := await cache.aget(SETTINGS_CACHE_KEY):
         return cached
 
-    site = await sync_to_async(SiteSetting.get_solo)()
+    site = await SiteSetting.aget_solo()
     data = SiteSettingsMSGSerializer.from_model(site).encode()
     
     await cache.aset(SETTINGS_CACHE_KEY, data, DEFAULT_CACHE_DURATION)

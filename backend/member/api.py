@@ -1,4 +1,3 @@
-from django.http import HttpResponse
 from django_bolt import BoltAPI, IsAuthenticated, Request, Response, status
 from django_bolt.exceptions import NotFound, BadRequest, HTTPException
 from django.utils.translation import gettext_lazy as _
@@ -46,7 +45,6 @@ from technical.caches import (
 from utils import (
     DEFAULT_CACHE_DURATION,
     encode_compress,
-    JSON_CONTENT_TYPE,
     SAFE_MIMETYPES,
     wrap_compressed_http_response
 )
@@ -67,21 +65,28 @@ bolt = BoltAPI(
 )
 
 
-@bolt.get("/tasks/", response_model=list[TaskMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsMember])
+@bolt.get("/tasks/", response_model=list[TaskMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsMember])
 async def get_all_tasks(request: Request):  # type: ignore
     """get all unsigned tasks
     
     fetches all the tasks that hasen't reviewed yet by a technical `signed=False`
     """
-    USER: BdayaUser = request.user
-    TRACK: Track = USER.track  # type: ignore
-    CACHE_KEY = tasks_cache_key(TRACK.name, USER.id)  # type: ignore
+    user_id: int = request.context['auth_claims']['sub']
+    track_id: int | None = request.context['auth_claims'].get('track_id') # type: ignore
+    if not track_id:
+        raise BadRequest(detail="no track id found")
+    
+    member_code: str | None = request.context['auth_claims'].get('code') # type: ignore
+    if not member_code:
+        raise BadRequest(detail="no code found")
+    
+    CACHE_KEY = tasks_cache_key(track_id, user_id)
 
     if data := await cache.aget(CACHE_KEY):
         return wrap_compressed_http_response(data)
 
     tasks = (
-        Task.objects.filter(track=TRACK)
+        Task.objects.filter(track_id=track_id)
         .annotate(
             expired=ExpressionWrapper(
                 Q(expires_at__lte=timezone.now()), output_field=BooleanField()
@@ -91,7 +96,7 @@ async def get_all_tasks(request: Request):  # type: ignore
         .exclude(
             id__in=Subquery(
                 ReciviedTask.objects.only("id", "task_id")
-                .filter(member__code=USER.member.code)  # type: ignore
+                .filter(member__code=member_code)  # type: ignore
                 .values("task_id")
             )
         )
@@ -115,7 +120,7 @@ async def get_all_tasks(request: Request):  # type: ignore
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
 
-@bolt.post("/tasks/", status_code=201, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsMember])
+@bolt.post("/tasks/", status_code=201, auth=[JWT_COOKIES_AUTH], guards=[IsMember])
 async def submit_task(request: Request, form: Annotated[TaskSubmitRequestMSG, Form()]):  # type: ignore
     "submit task solution"
     USER: BdayaUser = request.user
@@ -166,12 +171,12 @@ async def submit_task(request: Request, form: Annotated[TaskSubmitRequestMSG, Fo
 
     await cache.adelete_many(
         [
-            tasks_cache_key(TRACK.name, USER.pk),
+            tasks_cache_key(TRACK.pk, USER.pk),
             task_view_cache_key(form.task_id),
             member_profile_cache_key(member.code),
-            technical_tasks_cache_key(TRACK.name),
-            members_by_technicals_cache_key(TRACK.name),
-            tasks_from_memebrs_cache_key(TRACK.name, form.task_id)
+            technical_tasks_cache_key(TRACK.pk),
+            members_by_technicals_cache_key(TRACK.pk),
+            tasks_from_memebrs_cache_key(TRACK.pk, form.task_id)
         ]
     )
 
@@ -275,7 +280,7 @@ async def get_profile(request: Request, member_code: str):  # type: ignore
     await cache.aset(member_profile_cache_key(data.code), encoded_data, 1800)  # 30 minutes
     return wrap_compressed_http_response(encoded_data)
 
-@bolt.get("/edit-task/{sent_task_id}/", response_model=RecivedTaskMSGSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsMember])
+@bolt.get("/edit-task/{sent_task_id}/", response_model=RecivedTaskMSGSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsMember])
 async def get_editable_task(request: Request, sent_task_id: int):
     """get the signed task to edit
     
@@ -303,7 +308,7 @@ async def get_editable_task(request: Request, sent_task_id: int):
     task_serialized_encoded = RecivedTaskMSGSerializer.from_model(task).encode()
     return Response(task_serialized_encoded)
 
-@bolt.put("/edit-task/{sent_task_id}/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsMember])
+@bolt.put("/edit-task/{sent_task_id}/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsMember])
 async def update_my_task(request: Request, sent_task_id: int, payload: Annotated[TaskUpdateRequestMSG, Form()]): # type: ignore
     """send task edits
     
@@ -360,7 +365,7 @@ async def update_my_task(request: Request, sent_task_id: int, payload: Annotated
     await cache.adelete_many(
         [
             member_profile_cache_key(task.member.code),
-            tasks_from_memebrs_cache_key(TRACK, task.task.pk) # type: ignore
+            tasks_from_memebrs_cache_key(TRACK.pk, task.task.pk) # type: ignore
         ]
     )
 
@@ -383,7 +388,7 @@ async def get_protected_file(request: Request, sent_task_id: int): # type: ignor
     except ReciviedTaskFile.DoesNotExist:
         raise NotFound(detail=f"File with recived task id {sent_task_id} does not exists")
     
-    # check if it's an organizer or technical to get the file or check if the user is a member and it's the same member that uplouded this task
+    # checks if it's an organizer or technical to get the file or check if the user is a member and it's the same member that uplouded this task
     if (USER.is_member and document.recivied_task.member.bdaya_user.email != USER.email):
         raise NotFound()
 
@@ -402,7 +407,5 @@ async def get_protected_file(request: Request, sent_task_id: int): # type: ignor
             'Content-Disposition': f"{disposition_type}; filename*=UTF-8''{quote(document.file_name)}"
         }
     )
-    # response['X-Accel-Redirect'] = nginx_url
-    # response['Content-Disposition'] = f"{disposition_type}; filename*=UTF-8''{quote(document.file_name)}"
 
     return response

@@ -230,11 +230,11 @@ export default function TaskActions({ task, track_name }: TaskActionsProps) {
         setEditIsloading(true);
 
         const promise = async () => {
-            const { success } = await editTaskAction(data, task.id);
-            if (success) {
+            const request = await editTaskAction(data, task.id);
+            if (request.success) {
                 return await Promise.resolve();
             }
-            return await Promise.reject();
+            return await Promise.reject(request.error);
         };
 
         toast.promise(promise, {
@@ -244,7 +244,10 @@ export default function TaskActions({ task, track_name }: TaskActionsProps) {
                 router.refresh();
                 return tr('edited');
             },
-            error: tr('notEdited'),
+            error: (error) => {
+                if (error?.detail[0]?.msg) return error?.detail[0]?.msg;
+                else return tr('notEdited');
+            },
             finally: () => setEditIsloading(false)
         });
     };

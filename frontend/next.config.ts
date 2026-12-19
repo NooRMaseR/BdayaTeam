@@ -6,6 +6,11 @@ const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   /* config options here */
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '300mb',
+    },
+  },
   reactCompiler: true,
   allowedDevOrigins: ['twist-raid-family-responsibility.trycloudflare.com', 'localhost'],
   output: "standalone",

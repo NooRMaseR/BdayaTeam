@@ -36,7 +36,7 @@ class RegisterRequestMSG(Serializer, gc=False):
         
         return v
     
-    @field_validator('phone_number')
+    @field_validator('phone_number', 'before')
     def validate_phone(cls, v: str) -> str:
         try:
             validate_international_phonenumber(v)

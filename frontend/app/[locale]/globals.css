@@ -51,6 +51,46 @@
   transition-timing-function: ease-out;
 }
 
+header {
+  view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(.morph) {
+  animation-duration: 580ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 20;
+}
+
+::view-transition-old(.page-exit) {
+  animation: 180ms ease-out both page-fade-out;
+}
+
+::view-transition-new(.page-enter) {
+  animation: 250ms ease-in-out both page-fade-in;
+}
+
+@keyframes page-fade-out {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(-12px); }
+}
+
+@keyframes page-fade-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
 :root {
   --team-color: #193cb8;
   --dark-color: #292929;

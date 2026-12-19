@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
 
 export async function generateMetadata(): Promise<Metadata> {
     const tr = await getTranslations("tasksPage");
-    
+
     return {
         title: tr("metaTitle")
     }
@@ -31,9 +31,10 @@ export default async function TasksPage() {
                     <NavigationCard
                         key={task.id}
                         url={`tasks/${task.id}`}
-                        title={tr('task', { number: task.task_number })}
+                        title={tr("task", { number: task.task_number })}
                         desc={task.description}
                         badgeContent={task.unsigned_tasks_count}
+                        transitionName={`task-card-${task.id}`}
                     />
                 )}
                 <NavigationCard

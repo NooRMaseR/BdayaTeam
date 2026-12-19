@@ -55,7 +55,7 @@ export default function LogInForm() {
               break;
               
             default:
-              router.replace(`/${data.role}/${data.track?.name}`);
+              router.replace(`/${data.role}/${data.track?.slug}`);
               break;
           };
           return tr("welcome", {username: data.username})

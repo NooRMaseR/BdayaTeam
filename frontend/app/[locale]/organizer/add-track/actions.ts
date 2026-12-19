@@ -5,7 +5,7 @@ import { revalidateTracks } from "@/app/utils/api_utils";
 import type { paths } from "@/app/generated/api_types";
 import API from "@/app/utils/api.server";
 
-export type TrackCreate = paths['/api/tracks/']['post']['requestBody']['content']['application/x-www-form-urlencoded'];
+export type TrackCreate = paths['/api/tracks/']['post']['requestBody']['content']['multipart/form-data'];
 
 export async function addTrackAction(requestData: TrackCreate, trackFormImage: string): Promise<RequestActionResult<null>> {
     const { response, error } = await API.POST("/api/tracks/", {

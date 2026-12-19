@@ -1,39 +1,39 @@
-from organizer.caches import fired_members_by_organizer_cache_key, members_by_organizer_cache_key
+lazy from organizer.caches import fired_members_by_organizer_cache_key, members_by_organizer_cache_key
 from organizer.serializers import SiteSettingsImagesMSGSerializer
-from organizer import routing as org_websocket_routing
-from organizer.models import SiteSetting
+lazy from organizer import routing as org_websocket_routing
+lazy from organizer.models import SiteSetting
 
-from technical.caches import members_by_technicals_cache_key
+lazy from technical.caches import members_by_technicals_cache_key
 from technical import routing as tech_websocket_routing
 
 from .permissions import IsOrganizer, IsSuperUser, JWTCookiesAuthentication
 from .serializers import TrackMSGSerializer, TrackNameOnlyMSGSerializer
-from .caches import TRACKS_CACHE_KEY, test_auth_key, track_cache_key
-from .models import BdayaUser, Track, TrackCounter, UserRole
-from .tasks import delete_all_tracks, send_member_email
+lazy from .caches import TRACKS_CACHE_KEY, test_auth_key, track_cache_key
+lazy from .models import BdayaUser, Track, TrackCounter, UserRole
+lazy from .tasks import delete_all_tracks, send_member_email
 from .middleware import JWTSocketMiddleware
-from .auth import JWT_COOKIES_AUTH
-from . import api_schemas, routing as core_websocket_routing
 
-from django.db import IntegrityError, transaction, connection
-from django.utils.translation import gettext_lazy as _
-from django.db.utils import OperationalError
-from django.core.cache import cache, caches
-from asgiref.sync import sync_to_async
-from django.conf import settings
-from django.contrib import auth
+lazy from .auth import JWT_COOKIES_AUTH
+lazy from . import api_schemas, routing as core_websocket_routing
 
-from member.models import Member
+lazy from django.db import IntegrityError, transaction, connection
+lazy from django.utils.translation import gettext_lazy as _
+lazy from django.db.utils import OperationalError
+lazy from django.core.cache import cache, caches
+lazy from django.conf import settings
+lazy from django.contrib import auth
+lazy from member.models import Member
 
-from utils import DEFAULT_CACHE_DURATION, STORE, generate_jwts_for_user, serializer_encoder
-from channels.routing import URLRouter
-from asgiref.sync import sync_to_async
-from typing import Annotated
-import asyncio
+lazy from utils import DEFAULT_CACHE_DURATION, STORE, generate_jwts_for_user, serializer_encoder, wrap_compressed_http_response
+lazy from channels.routing import URLRouter
+lazy from asgiref.sync import sync_to_async
+lazy from typing import Annotated
+lazy import asyncio
 
-from django_bolt.exceptions import BadRequest, NotFound, InternalServerError
+lazy from django_bolt.exceptions import BadRequest, NotFound, InternalServerError
 from django_bolt.health import register_health_checks, add_health_check
 from django_bolt.param_functions import Form
+from django_bolt.serializers import Slug
 from django_bolt import (
     IsAuthenticated,
     OpenAPIConfig,
@@ -68,7 +68,7 @@ mounts.mount_asgi("/ws",
                 *core_websocket_routing.websocket_urlpatterns
             ]
         )
-    )
+    ),
 )
 bolt.mount_django("/")
 
@@ -132,14 +132,14 @@ async def login(request: Request, body: api_schemas.LoginRequestMSG):
         name="access_token",
         value=tokens.access,
         max_age=tokens.access_exp,
-        secure=True,
+        secure=not settings.DEBUG,
         httponly=True,
     ) \
     .set_cookie(
         name='refresh_token',
         value=tokens.refresh,
         max_age=tokens.refresh_exp,
-        secure=True,
+        secure=not settings.DEBUG,
         httponly=True,
     )
     
@@ -152,7 +152,10 @@ async def logout(request: Request):
     
     this endpoint is also stores the token in the `revokation store`
     """
-    await cache.adelete(test_auth_key(request.context['user_id']))
+    await asyncio.gather(
+        cache.adelete(test_auth_key(request.context['user_id'])),
+        STORE.revoke(request.context['auth_claims']['jti'], exp=request.context['auth_claims']["exp"])
+    )
     response = Response(status_code=204) \
     .delete_cookie("csrftoken") \
     .delete_cookie("sessionid") \
@@ -188,7 +191,7 @@ async def register(payload: api_schemas.RegisterRequestMSG):
     except ValueError as e:
         raise BadRequest(detail=str(e))
 
-    user = await BdayaUser.objects.select_related("member").aget(id=member.bdaya_user_id) # type: ignore
+    user = await BdayaUser.objects.select_related("member", "track").aget(id=member.bdaya_user_id) # type: ignore
 
     tokens = generate_jwts_for_user(user)
     
@@ -211,14 +214,14 @@ async def register(payload: api_schemas.RegisterRequestMSG):
         name='access_token',
         value=tokens.access,
         httponly=True,
-        secure=True,
+        secure=not settings.DEBUG,
         samesite='Lax',
         max_age=tokens.access_exp,
     ).set_cookie(
         name='refresh_token',
         value=tokens.refresh,
         httponly=True,
-        secure=True,
+        secure=not settings.DEBUG,
         samesite='Lax',
         max_age=tokens.refresh_exp
     )
@@ -240,13 +243,13 @@ async def refresh_tokens(request: Request):
         name="access_token",
         value=tokens.access,
         max_age=tokens.access_exp,
-        secure=True,
+        secure=not settings.DEBUG,
         httponly=True,
     ).set_cookie(
         name='refresh_token',
         value=tokens.refresh,
         max_age=tokens.refresh_exp,
-        secure=True,
+        secure=not settings.DEBUG,
         httponly=True,
     )
     
@@ -318,15 +321,17 @@ async def test_auth(request: Request):
     if not user.is_organizer:
         track = TrackNameOnlyMSGSerializer.from_model(user.track) # type: ignore
     
-    settings = await sync_to_async(SiteSetting.get_solo)()
+    settings = await SiteSetting.aget_solo()
     
-    encoded_data = serializer_encoder.encode(api_schemas.TestAuthResponseMSG(
-        username= user.username,
-        is_admin= user.is_superuser,
-        role= UserRole(user.role),
-        track= track,
-        settings= SiteSettingsImagesMSGSerializer.from_model(settings)
-    ))
+    encoded_data = serializer_encoder.encode(
+        api_schemas.TestAuthResponseMSG(
+            username= user.username,
+            is_admin= user.is_superuser,
+            role= UserRole(user.role),
+            track= track,
+            settings= SiteSettingsImagesMSGSerializer.from_model(settings)
+        )
+    )
     await cache.aset(CACHE_KEY, encoded_data, 60 * 10)
     return Response(encoded_data)
 
@@ -341,7 +346,7 @@ async def get_all_tracks():
         return Response(cached)
 
     query_set = Track.objects.defer("prefix").values(
-        "id", "name", "image", "en_description", "ar_description"
+        "id", "name", "slug", "image", "en_description", "ar_description"
     )
     
     data: list[TrackMSGSerializer] = await TrackMSGSerializer.afrom_queryset_values(query_set)
@@ -351,13 +356,13 @@ async def get_all_tracks():
     
     return Response(encoded_data)
 
-@bolt.post('/tracks/', tags=["Track"], status_code=201, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsOrganizer])
+@bolt.post('/tracks/', tags=["Track"], status_code=201, auth=[JWT_COOKIES_AUTH], guards=[IsOrganizer])
 async def create_track(payload: Annotated[api_schemas.TrackCreateRequestMSG, Form()]):
     """create a track
     
     the `name` and `prefix` must be `unique`
     """
-    
+
     errors: dict[str, str] = {}
     track_exists, prefix_exists = await asyncio.gather(
         Track.objects.filter(name__iexact=payload.name).aexists(),
@@ -388,31 +393,31 @@ async def create_track(payload: Annotated[api_schemas.TrackCreateRequestMSG, For
     return Response(status_code=status.HTTP_201_CREATED)
 
 @bolt.get('/tracks/{track_name}/', response_model=TrackMSGSerializer, tags=['Track'])
-async def get_one_track(track_name: str):
+async def get_one_track(track_name: Slug):
     "get one track"
     
     CACHE_KEY = track_cache_key(track_name)
     if (data:= await cache.aget(CACHE_KEY)):
-        return data
+        return Response(data)
     
     try:
-        track = await Track.objects.aget(name=track_name)
+        track = await Track.objects.aget(slug=track_name)
     except:
         raise NotFound(detail=f"Track {track_name} Does Not Exists")
     
     track_encoded = TrackMSGSerializer.from_model(track).encode()
     await cache.aset(CACHE_KEY, track_encoded, DEFAULT_CACHE_DURATION)
     
-    return track_encoded
+    return Response(track_encoded)
 
-@bolt.delete('/tracks/{track_name}/', tags=['Track'], status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsSuperUser])
-async def delete(track_name: str):
+@bolt.delete('/tracks/{track_name}/', tags=['Track'], status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsSuperUser])
+async def delete(track_name: Slug):
     """delete a track (Very Dangerios)
 
     this endpoint deletes a track along with `all related fields`
     """
     
-    count, _ = await Track.objects.filter(name=track_name).adelete()
+    count, _ = await Track.objects.filter(slug=track_name).adelete()
     
     if count == 0:
         raise NotFound(detail="Track Not Found")
@@ -420,7 +425,7 @@ async def delete(track_name: str):
     await cache.adelete_many([TRACKS_CACHE_KEY, track_cache_key(track_name)])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-@bolt.delete('/reset-all/', status_code=202, tags=['Auth'], auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsSuperUser])
+@bolt.delete('/reset-all/', status_code=202, tags=['Auth'], auth=[JWT_COOKIES_AUTH], guards=[IsSuperUser])
 async def reset_all():
     """Reset All
     

@@ -54,7 +54,7 @@ export default function RegisterForm({ tracks, canRegister = false }: RegisterFo
 
       if (res.success) {
         setCredentials({ isLoading: false, isAuthed: true, user: { username: res.data.name, role: "member", track: res.data.track, is_admin: false } });
-        router.replace(`/member/${res.data.track?.name}`);
+        router.replace(`/member/${res.data.track?.slug}`);
         return await Promise.resolve(res.data);
       } else {
         if (res.status === 422 && typeof res.error.detail[0] !== "string") {

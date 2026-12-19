@@ -30,7 +30,7 @@ async def unsubscribe_device(request: Request, payload: UnsubscribeRequestMSG):
     "notification unsubscribtion"
     
     await PushSubscription.objects.filter(
-        user=request.user, 
+        user_id=request.context['auth_claims']['sub'], 
         endpoint=payload.endpoint
     ).adelete()
     

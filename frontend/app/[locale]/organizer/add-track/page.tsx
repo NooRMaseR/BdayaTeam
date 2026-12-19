@@ -31,24 +31,6 @@ export default function AddTrackPage() {
     const onSubmit = (data: TrackCreate) => {
         setIsloading(true);
         toast.promise(async () => {
-            // const { response, error } = await API.POST("/api/tracks/", {
-            //     body: {
-            //         name: data.name,
-            //         prefix: data.prefix,
-            //         en_description: data.en_description,
-            //         ar_description: data.ar_description,
-            //         image: trackFormImage as unknown as string
-            //     },
-            //     bodySerializer(body) {
-            //         const formData = new FormData();
-            //         if (body.image) formData.set("image", body.image);
-            //         formData.set("name", body.name);
-            //         formData.set("en_description", body.en_description);
-            //         formData.set("ar_description", body.ar_description);
-            //         formData.set("prefix", body.prefix);
-            //         return formData;
-            //     }
-            // });
             const res = await addTrackAction(data, trackFormImage as unknown as string);
 
             if (res.success) {
@@ -101,11 +83,7 @@ export default function AddTrackPage() {
                                 <LocaledTextField 
                                     label={tr('name')} 
                                     {...register("name", {
-                                        required: true,
-                                        pattern: {
-                                            value: /^[A-Za-z\u0621-\u064A\s\-_]+$/,
-                                            message: tr("err_invalid_letters")
-                                        }
+                                        required: true
                                     })}
                                     required 
                                     fullWidth 

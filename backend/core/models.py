@@ -2,9 +2,13 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from phonenumber_field.modelfields import PhoneNumberField
 from django.core.exceptions import ValidationError
 from imagekit.models import ProcessedImageField
-from django.shortcuts import get_object_or_404
 from django.db import models
+from django.utils.text import slugify
 
+
+def generate_track_slug(name: str) -> str:
+    normalized = name.replace("#", "-sharp").replace("++", "-pp")
+    return slugify(normalized)
 
 # Create your models here.
 class BdayaUserManager(BaseUserManager):
@@ -40,10 +44,16 @@ class UserRole(models.TextChoices):
 
 class Track(models.Model):
     name = models.CharField(max_length=40, unique=True)
+    slug = models.SlugField(max_length=50, unique=True, blank=True)
     prefix = models.CharField(max_length=3, unique=True)
     en_description = models.TextField()
     ar_description = models.TextField()
     image = ProcessedImageField(upload_to="public/tracks", format="webP") # type: ignore
+    
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = generate_track_slug(self.name)
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return self.name

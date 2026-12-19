@@ -1,4 +1,4 @@
-from django_bolt.serializers import Serializer, field_validator
+from django_bolt.serializers import Serializer, Slug, field_validator
 from collections.abc import AsyncIterable, Iterable
 from django.db.models.manager import BaseManager
 from utils import serializer_encoder
@@ -27,6 +27,7 @@ class ExtraSerialization(msgspec.Struct):
 class TrackNameOnlyMSGSerializer(Serializer, ExtraSerialization, gc=False):
     id: int
     name: str
+    slug: Slug
 
 class TrackMSGSerializer(TrackNameOnlyMSGSerializer, gc=False):
     en_description: str

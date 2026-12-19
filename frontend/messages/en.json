@@ -287,7 +287,7 @@
         "techNotes": "Technical Notes",
         "eval": "Task Evaluation",
         "error": "Could Not Load Data",
-        "task": "Task",
+        "task": "Task {number}",
         "desc": "Description",
         "expired": "Expired",
         "expires": "Expires At",

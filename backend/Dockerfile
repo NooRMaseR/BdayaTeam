@@ -1,17 +1,18 @@
-FROM python:3.14.7-slim
+FROM debian:bookworm-slim
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-ENV UV_CACHE_DIR=/tmp/.uv-cache
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_CACHE_DIR=/tmp/.uv-cache \
+    UV_PYTHON_INSTALL_DIR=/opt/uv/python \
+    UV_PYTHON_PREFERENCE=only-managed
 
 WORKDIR /app
 
 RUN apt-get update && apt install -y --no-install-recommends \
     wget \
     gnupg2 \
-    libjemalloc2 \
     lsb-release \
     ca-certificates && \
     wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/pgdg-archive-keyring.gpg && \
@@ -22,9 +23,8 @@ RUN apt-get update && apt install -y --no-install-recommends \
     libpq-dev \
     postgresql-client-18 \
     curl \
+    git \
     && rm -rf /var/lib/apt/lists/*
-
-ENV LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2
 
 RUN adduser \
     --disabled-password \
@@ -53,10 +53,4 @@ USER appuser
 
 EXPOSE 8000
 
-CMD uv run --no-dev manage.py runbolt \
-    --processes $( nproc ) \
-    --keep-alive 10 \
-    --backlog 3000 \
-    --max-rss 512 \
-    --workers-lifetime 3600 \
-    --respawn-failed-workers
+CMD ["sh", "-c", "exec uv run --no-sync --no-dev manage.py runbolt --processes $(nproc) --keep-alive 10 --backlog 3000 --max-rss 700 --workers-lifetime 3600 --respawn-failed-workers"]

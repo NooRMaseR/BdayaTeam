@@ -25,12 +25,16 @@ class SiteSettingsImagesMSGSerializer(Serializer, ExtraSerialization, gc=False):
     @field_validator('site_image', 'before')
     @classmethod
     def transform_site_image(cls, v):
-        return getattr(v, "url")
-    
+        if not v:
+            return None
+        return v if isinstance(v, str) else v.url
+
     @field_validator('hero_image', 'before')
     @classmethod
     def transform_hero_image(cls, v):
-        return getattr(v, "url")
+        if not v:
+            return None
+        return v if isinstance(v, str) else v.url
 
     
 class SiteSettingsMSGSerializer(SiteSettingsImagesMSGSerializer, gc=True):

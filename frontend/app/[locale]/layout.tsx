@@ -1,16 +1,17 @@
 import "./globals.css";
-import Header from "../components/header/header";
 import { getMessages } from 'next-intl/server';
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "@/components/ui/sonner";
-import AuthLoader from "../components/authloader/authLoader";
+import Header from "../components/header/header";
 import { NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { SerwistProvider } from "@serwist/turbopack/react";
 import DynamicManifest from "../components/dynamic_manifest";
+import AuthLoader from "../components/authloader/authLoader";
 import ClickSparkWrapper from "../components/click_spark_wrapper";
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import { LoadingProvider, RegisterNextThemeProvider, RegisterThemeProvider } from "./clientProviders";
+import { ViewTransition } from "react";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_API_URL || "http://localhost"),
@@ -80,7 +81,9 @@ export default async function RootLayout({ children, params }: RootLayoutProps) 
                       <AuthLoader>
                         <Header />
                         <Toaster />
-                        {children}
+                        <ViewTransition enter="page-enter" exit="page-exit">
+                          {children}
+                        </ViewTransition>
                       </AuthLoader>
                     </LoadingProvider>
                   </ClickSparkWrapper>

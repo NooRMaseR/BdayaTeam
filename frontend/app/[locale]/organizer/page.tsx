@@ -43,7 +43,7 @@ export default async function OrganizerPage({params}: {params: Promise<{locale: 
             <div className="flex justify-center flex-wrap w-full gap-10">
                 {tracks.data?.map((track) => (
                     <NavigationCard
-                        url={`organizer/${track.name}`}
+                        url={`organizer/${track.slug}`}
                         title={track.name}
                         desc={locale === "ar" ? track.ar_description : track.en_description}
                         imageUrl={track.image ? `${process.env.NEXT_PUBLIC_MEDIA_URL}/${track.image}` : undefined}

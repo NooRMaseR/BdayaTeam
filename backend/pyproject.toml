@@ -1,48 +1,50 @@
 [project]
 name = "bdayateam"
-version = "0.2.0"
+version = "0.4.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "channels>=4.3.2",
     "channels-redis>=4.3.0",
-    "django>=6.1.1",
-    "django-bolt==0.12.0",
+    "django>=6.1.4",
+    "django-bolt==0.14.0",
     "django-cleanup>=9.0.0",
     "django-cors-headers>=4.9.0",
     "django-imagekit>=6.1.1",
-    "django-phonenumber-field[phonenumberslite]>=8.5.0",
-    "django-solo>=2.5.1",
-    "django-unfold>=0.108.0",
-    "django-vcache>=3.2.0",
+    "django-phonenumber-field[phonenumberslite]>=9.0.0",
+    "django-solo>=2.8.0",
+    "django-unfold>=0.112.0",
+    "django-vcache>=3.3.0",
     "filetype>=1.2.0",
     "gevent>=26.9.0",
     "graphene-django>=3.2.3",
     "graphene-django-optimizer>=0.10.0",
-    "huey>=3.4.0",
-    "msgspec>=0.22.0",
-    "pillow>=12.3.0",
-    "psycopg[binary,pool]>=3.3.6",
+    "huey>=3.5.5",
+    "msgspec>=0.23.0",
+    "ormsgpack==1.13.1",
+    "pillow>=13.0.0",
+    "psycopg[binary,pool]>=3.3.10",
     "python-dotenv>=1.2.4",
     "pywebpush>=2.5.0",
-    "redis[hiredis]>=8.1.0",
+    "redis[hiredis]>=8.2.0",
 ]
 
 [dependency-groups]
 dev = [
-    "django-debug-toolbar>=6.1.0",
+    "django-debug-toolbar>=9.0.0",
     "django-er-diagram>=3.4.0",
-    "faker>=39.0.0",
-    "locust>=2.43.0",
-    "locust-plugins>=5.0.0",
+    "faker>=40.69.0",
+    "locust>=2.48.0",
+    "locust-plugins>=5.0.3",
     "memory-profiler>=0.61.0",
     "ps-mem>=3.14",
     "psutil>=7.2.0",
     "pytest-asyncio>=1.4.0",
     "pytest-django>=4.14.0",
-    "requests>=2.32.5",
+    "requests>=2.34.2",
 ]
+
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "BdayaTeam.settings"
