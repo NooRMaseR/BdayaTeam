@@ -54,17 +54,29 @@
 header {
   view-transition-name: site-header;
 }
+
+::view-transition {
+  pointer-events: none;
+}
+
 ::view-transition-group(site-header) {
   animation: none;
   z-index: 100;
 }
+
 ::view-transition-old(site-header) {
   display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
+  mix-blend-mode: normal;
 }
 
 ::view-transition-group(.morph) {
@@ -83,15 +95,17 @@ header {
 
 @keyframes page-fade-out {
   from { opacity: 1; transform: translateX(0); }
-  to   { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 0; transform: translateX(var(--vt-exit-x)); }
 }
 
 @keyframes page-fade-in {
-  from { opacity: 0; transform: translateX(16px); }
+  from { opacity: 0; transform: translateX(var(--vt-enter-x)); }
   to   { opacity: 1; transform: translateX(0); }
 }
 
 :root {
+  --vt-exit-x: -12px;
+  --vt-enter-x: 16px;
   --team-color: #193cb8;
   --dark-color: #292929;
   --radius: 0.625rem;
@@ -126,6 +140,11 @@ header {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+}
+
+:root[dir="rtl"] {
+  --vt-exit-x: 12px;
+  --vt-enter-x: -16px;
 }
 
 .dark {

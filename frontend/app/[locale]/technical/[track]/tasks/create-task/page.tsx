@@ -132,7 +132,7 @@ export default function AddTaskPage() {
                             helperText={errors.description?.message}
                         />
                         <div className="border border-slate-200 p-4 rounded-xl">
-                            <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 2 }}>
+                            <Typography variant="subtitle2" className='font-bold' sx={{ mb: 2 }}>
                                 {tr('urls')}
                             </Typography>
             
@@ -164,7 +164,7 @@ export default function AddTaskPage() {
                         </div>
                         
                         <div className="border border-slate-200 p-4 rounded-xl">
-                            <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 2 }}>
+                            <Typography variant="subtitle2" className='font-bold' sx={{ mb: 2 }}>
                                 {tr('images')}
                             </Typography>
                             <Controller

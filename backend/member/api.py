@@ -1,3 +1,5 @@
+from pprint import pprint
+
 from django_bolt import BoltAPI, IsAuthenticated, Request, Response, status
 from django_bolt.exceptions import NotFound, BadRequest, HTTPException
 from django.utils.translation import gettext_lazy as _
@@ -72,7 +74,7 @@ async def get_all_tasks(request: Request):  # type: ignore
     fetches all the tasks that hasen't reviewed yet by a technical `signed=False`
     """
     user_id: int = request.context['auth_claims']['sub']
-    track_id: int | None = request.context['auth_claims'].get('track_id') # type: ignore
+    track_id: int | None = request.context["auth_claims"].get("track_id") # type: ignore
     if not track_id:
         raise BadRequest(detail="no track id found")
     
@@ -139,7 +141,7 @@ async def submit_task(request: Request, form: Annotated[TaskSubmitRequestMSG, Fo
     org_files_names = [file.filename for file in form.files]
     
     try:
-        new_validated_files = await validate_track_task_files(form.files, TRACK)
+        new_validated_files = await validate_track_task_files(form.files, TRACK.pk, TRACK.name)
     except ValueError as e:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(e))
 
@@ -229,7 +231,7 @@ def get_sub_queries():
             "task",
             "track",
         ).prefetch_related("files", "task__images"),
-        to_attr="tasks_prefetched",
+        to_attr="tasks",
     )
 
     return (
@@ -319,7 +321,7 @@ async def update_my_task(request: Request, sent_task_id: int, payload: Annotated
     org_files_names = [file.filename for file in payload.files]
     
     try:
-        new_validated_files = await validate_track_task_files(payload.files, TRACK)
+        new_validated_files = await validate_track_task_files(payload.files, TRACK.pk, TRACK.name)
     except ValueError as e:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(e))
     

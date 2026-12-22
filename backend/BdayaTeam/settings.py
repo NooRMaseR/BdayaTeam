@@ -15,7 +15,7 @@ from django.utils.csp import CSP
 from datetime import timedelta
 from dotenv import load_dotenv
 from pathlib import Path
-import os
+import os, sys
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -31,13 +31,14 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
+TESTING = "test" in sys.argv
 
 ALLOWED_HOSTS = (
     "localhost",
     "127.0.0.1",
     "nginx",
     "bolt",
-    "objectives-cameron-propecia-invited.trycloudflare.com",
+    "jacket-king-cbs-elections.trycloudflare.com",
     "testserver.local",
 )
 
@@ -125,15 +126,18 @@ GRAPHENE = {
 ROOT_URLCONF = "BdayaTeam.urls"
 AUTH_USER_MODEL = "core.BdayaUser"
 
+DEFAULT_FROM_EMAIL = os.getenv("EMAIL_HOST_USER")
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-        # "OPTIONS": {
-        #     "host": os.getenv("EMAIL_HOST"),
-        #     "use_tls": True,
-        #     "username": os.getenv("EMAIL_HOST_USER"),
-        #     "password": os.getenv("EMAIL_HOST_PASSWORD")
-        # }
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": os.getenv("EMAIL_HOST"),
+            "use_tls": True,
+            "username": os.getenv("EMAIL_HOST_USER"),
+            "password": os.getenv("EMAIL_HOST_PASSWORD")
+        }
+    } if not TESTING else {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend"
     }
 }
 
@@ -171,8 +175,8 @@ DATABASES = {
         "PORT": os.getenv("DB_PORT"),
         "OPTIONS": {
             "pool": {
-                "min_size": 5,
-                "max_size": 18, # 18 * 5 workers = 90 connection to DB
+                "min_size": 2,
+                "max_size": 10, # 11 connection * 12 workers = 132 connection to DB for max_connections=150
                 "timeout": 15
             }
         },
@@ -349,7 +353,7 @@ CORS_ALLOWED_ORIGINS = (
     "https://localhost:3000",
     "https://localhost:8000",
     "http://localhost:8000",
-    "https://objectives-cameron-propecia-invited.trycloudflare.com",
+    "https://jacket-king-cbs-elections.trycloudflare.com",
 )
 
 CSRF_TRUSTED_ORIGINS = (
@@ -358,7 +362,7 @@ CSRF_TRUSTED_ORIGINS = (
     "https://localhost:3000",
     "https://localhost:8000",
     "http://localhost:8000",
-    "https://objectives-cameron-propecia-invited.trycloudflare.com",
+    "https://jacket-king-cbs-elections.trycloudflare.com",
 )
 CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SAMESITE = "Lax"

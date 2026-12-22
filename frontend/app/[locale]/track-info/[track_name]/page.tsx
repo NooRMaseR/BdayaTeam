@@ -80,17 +80,17 @@ export default async function TrackHero({ params }: Props ) {
                         <Typography
                             variant="overline"
                             color="primary"
-                            fontWeight="bold"
                             sx={{ letterSpacing: 2 }}
+                            className='font-bold'
                         >
                             Selected Track
                         </Typography>
                         <Typography
                             variant="h3"
                             component="h1"
-                            fontWeight="800"
                             gutterBottom
                             sx={{ fontSize: { xs: '2rem', md: '3rem' } }}
+                            className='font-[800px]'
                         >
                             {readableTrackName}
                         </Typography>

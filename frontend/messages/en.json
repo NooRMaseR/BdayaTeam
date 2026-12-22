@@ -279,7 +279,7 @@
     "taskPage": {
         "taskView": "Task View",
         "upload_title": "Drag or Click to upload",
-        "upload_hint": "if file is > 300MB then share a link instead of a file",
+        "upload_hint": "if file is > 100MB then share a link instead of a file",
         "urls": "URLs",
         "images": "Images",
         "yes": "Yes",
@@ -352,5 +352,18 @@
         "changeImg": "Change Image",
         "toUpload": "Click to upload",
         "or": "or drag and drop"
+    },
+    "notifications": {
+        "enableTitle": "Enable push notifications",
+        "enableDesc": "Get instant updates when new tasks or submissions arrive.",
+        "enableButton": "Enable Notifications",
+        "repairTitle": "Notifications need to be resynced",
+        "repairDesc": "Permission is granted, but this device is missing an active push subscription.",
+        "repairButton": "Repair Notifications",
+        "blockedTitle": "Notifications are blocked",
+        "blockedDesc": "Allow notifications in your browser site settings to receive task updates.",
+        "checking": "Checking...",
+        "enabledSuccess": "Notifications enabled.",
+        "enableError": "Could not enable notifications. Please check your browser settings."
     }
 }

@@ -8,11 +8,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     serverActions: {
-      bodySizeLimit: '300mb',
+      bodySizeLimit: '100mb',
     },
   },
   reactCompiler: true,
-  allowedDevOrigins: ['twist-raid-family-responsibility.trycloudflare.com', 'localhost'],
+  allowedDevOrigins: ['jacket-king-cbs-elections.trycloudflare.com', 'localhost'],
   output: "standalone",
   images: {
     remotePatterns: [

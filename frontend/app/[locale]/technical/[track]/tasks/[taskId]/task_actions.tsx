@@ -46,8 +46,8 @@ type EditDialogProps = Omit<DeleteDialogProps, 'onAccept'> & {
 function DeleteDialog({ open, onAccept, onCancel, taskNumber, isLoading }: DeleteDialogProps) {
     const tr = useTranslations('taskPage');
     return (
-        <Dialog open={open} PaperProps={{ sx: { borderRadius: 2 } }}>
-            <DialogTitle fontWeight="bold" color="error">{tr('deleteTask', { taskNumber })}</DialogTitle>
+        <Dialog open={open} sx={ { borderRadius: 2 } }>
+            <DialogTitle className='font-bold' color="error">{tr('deleteTask', { taskNumber })}</DialogTitle>
             <DialogContent>
                 <DialogContentText className="mb-2 text-slate-700">{tr('deleteTaskDesc')}</DialogContentText>
                 <DialogContentText className="text-slate-500 text-sm font-medium">{tr('deleteTaskDesc2')}</DialogContentText>
@@ -73,7 +73,7 @@ function EditDialog({ open, onAccept, onCancel, taskNumber, isLoading, register,
 
     return (
         <Dialog open={open} scroll='paper' fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: 2 } } }}>
-            <DialogTitle fontWeight="bold">{tr('editTask', { taskNumber })}</DialogTitle>
+            <DialogTitle className='font-bold'>{tr('editTask', { taskNumber })}</DialogTitle>
             <DialogContent dividers>
                 <form onSubmit={handleSubmit(onAccept)} id='edit-form' className='flex flex-col gap-5 py-2'>
                     <LocaledTextField
@@ -123,7 +123,7 @@ function EditDialog({ open, onAccept, onCancel, taskNumber, isLoading, register,
                     />
 
                     <div className="border border-slate-200 p-4 rounded-xl">
-                        <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 2 }}>
+                        <Typography variant="subtitle2" className='font-bold' sx={{ mb: 2 }}>
                             {tr('urls') || "Reference Links"}
                         </Typography>
 
@@ -155,7 +155,7 @@ function EditDialog({ open, onAccept, onCancel, taskNumber, isLoading, register,
                     </div>
 
                     <div className="border border-slate-200 p-4 rounded-xl">
-                        <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 2 }}>
+                        <Typography variant="subtitle2" className='font-bold' sx={{ mb: 2 }}>
                             {tr("addImages")}
                         </Typography>
                         <Controller

@@ -59,7 +59,7 @@ bolt = BoltAPI(
 async def tech_get_all(request: Request):
     "get all created tasks"
     
-    track_id: int | None = request.context['auth_claims'].get('track_id')
+    track_id: int | None = request.context["auth_claims"].get("track_id")
     if not track_id:
         raise BadRequest(detail="no track id found")
     
@@ -100,9 +100,12 @@ async def tech_get_all(request: Request):
 async def add_task(request: Request, payload: Annotated[TaskCreateRequestMSG, Form()]):
     "create a task"
     
-    TRACK: Track = request.user.track # type: ignore
+    track_id: int = request.context['auth_claims'].get("track_id") # type: ignore
+    track_slug: str = request.context['auth_claims'].get("track_slug") # type: ignore
+    if not track_id or not track_slug:
+        raise BadRequest(detail="user has no track")
     
-    if await Task.objects.filter(track=TRACK, task_number=payload.task_number).aexists():
+    if await Task.objects.filter(track_id=track_id, task_number=payload.task_number).aexists():
         return Response({"task_number": "This task number already exists"}, status.HTTP_400_BAD_REQUEST)
     
     @sync_to_async
@@ -112,7 +115,7 @@ async def add_task(request: Request, payload: Annotated[TaskCreateRequestMSG, Fo
                 task_number = payload.task_number,
                 expires_at = payload.expires_at,
                 description = payload.description,
-                track=TRACK,
+                track_id=track_id,
                 links=payload.links,
                 can_recive_tasks_after_expiration=payload.can_recive_tasks_after_expiration
             )
@@ -126,18 +129,18 @@ async def add_task(request: Request, payload: Annotated[TaskCreateRequestMSG, Fo
         raise BadRequest(detail="error while saving")
     
     send_notification_to_track_members(
-        track_id=TRACK.pk,
+        track_id=track_id,
         title="New Task!",
         body=f"Task {created_task.task_number} is now avilable",
-        url=f"/member/{TRACK.name}/tasks/{created_task.pk}"
+        url=f"/member/{track_slug}/tasks/{created_task.pk}"
     )
     
-    members_ids = Member.objects.filter(track=TRACK).values_list("bdaya_user_id", flat=True)
+    members_ids = Member.objects.filter(track_id=track_id).values_list("bdaya_user_id", flat=True)
     
     await cache.adelete_many(
         [
-            technical_tasks_cache_key(TRACK.pk),
-            *[tasks_cache_key(TRACK.pk, idx) async for idx in members_ids]
+            technical_tasks_cache_key(track_id),
+            *[tasks_cache_key(track_id, idx) async for idx in members_ids]
         ]
     )
     return Response(status_code=status.HTTP_201_CREATED)
@@ -181,7 +184,11 @@ async def get_one_task(task_id: int):
 async def update_task(request: Request, task_id: int, payload: Annotated[TaskCreateRequestMSG, Form()]):
     "update task info"
     
-    TRACK: Track = request.user.track
+    track_id: int = request.context['auth_claims'].get("track_id") # type: ignore
+    track_slug: str = request.context['auth_claims'].get("track_slug") # type: ignore
+    if not track_id or not track_slug:
+        raise BadRequest(detail="user has no track")
+    
     data_to_update: set[str] = set()
 
     try:
@@ -222,14 +229,14 @@ async def update_task(request: Request, task_id: int, payload: Annotated[TaskCre
         await cache.adelete_many(
             [
                 task_view_cache_key(task_id),
-                technical_tasks_cache_key(TRACK.pk)
+                technical_tasks_cache_key(track_id)
             ]
         )
         send_notification_to_track_members(
-            track_id=TRACK.pk,
+            track_id=track_id,
             title="Task Update",
             body=f"Task {TASK.task_number} has been updated",
-            url=f"/member/{TRACK.name}/tasks/{task_id}"
+            url=f"/member/{track_slug}/tasks/{task_id}"
         )
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     except Exception as e:
@@ -242,9 +249,9 @@ async def delete_task(request: Request, task_id: int):
     delete a task and all sent tasks to this task
     """
     
-    track_id: int | None = request.context['auth_claims'].get('track_id')
+    track_id: int | None = request.context['auth_claims'].get("track_id")
     if not track_id:
-        raise BadRequest(detail="no track id found")
+        raise BadRequest(detail="user has no track")
     
     @sync_to_async
     def safe_transaction() -> None:
@@ -257,7 +264,7 @@ async def delete_task(request: Request, task_id: int):
     await cache.adelete_many(
         [
             task_view_cache_key(task_id),
-            technical_tasks_cache_key(track_id), # type: ignore
+            technical_tasks_cache_key(track_id),
         ]
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -266,9 +273,9 @@ async def delete_task(request: Request, task_id: int):
 async def get_recived_tasks_from_members(request: Request, task_id: int):
     "get recived tasks from members"
     
-    track_id: int | None = request.context['auth_claims'].get('track_id') # type: ignore
+    track_id: int | None = request.context["auth_claims"].get("track_id")
     if not track_id:
-        raise BadRequest(detail="no track id found")
+        raise BadRequest(detail="user has no track")
     
     CACHE_KEY = tasks_from_memebrs_cache_key(track_id, task_id)
     if cached := await cache.aget(CACHE_KEY):
@@ -308,9 +315,9 @@ async def sign_task(request: Request, task_id: int, payload: TaskSignRequestMSG)
     "sign a task with a `degree` and `message`"
     
     user_id: int = request.context['auth_claims']['sub']
-    track_id: int | None = request.context['auth_claims'].get('track_id')
+    track_id: int | None = request.context["auth_claims"].get("track_id")
     if not track_id:
-        raise BadRequest(detail="no track id found")
+        raise BadRequest(detail="user has no track")
     
     try:
         recived_task = await (
@@ -408,7 +415,7 @@ async def update_member_task(request: Request, track_name: Slug, payload: Techni
 
 @bolt.get("/extension/", response_model=TrackExtenstionsSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnicalOrMember])
 async def get_extensions(request: Request):
-    track_id: int | None = request.context['auth_claims'].get('track_id')
+    track_id: int | None = request.context["auth_claims"].get("track_id")
     if not track_id:
         raise BadRequest(detail="no track id found")
     
@@ -429,7 +436,7 @@ async def get_extensions(request: Request):
 
 @bolt.put("/extension/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
 async def update_extensions(request: Request, payload: TrackExtensionsRequestMSG):
-    track_id: int | None = request.context['auth_claims'].get('track_id')
+    track_id: int | None = request.context["auth_claims"].get("track_id")
     if not track_id:
         raise BadRequest(detail="no track id found")
     

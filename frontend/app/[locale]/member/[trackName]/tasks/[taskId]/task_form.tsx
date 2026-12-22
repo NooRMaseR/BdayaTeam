@@ -1,8 +1,10 @@
 'use client';
 
+import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
+import SendRoundedIcon from '@mui/icons-material/SendRounded';
 
 import UploadMemberTaskFiles from '@/app/components/upload_member_task_files';
 import LocaledTextField from '@/app/components/localed_textField';
@@ -18,7 +20,7 @@ type TaskActionsProps = {
     task: components['schemas']['TaskMSGSerializer'];
     track_name: string;
     extensions: components['schemas']['TrackExtenstionsSerializer']['extensions'];
-}
+};
 
 export default function TaskForm({ task, track_name, extensions }: TaskActionsProps) {
     const [isLoading, setIsloading] = useState<boolean>(false);
@@ -27,12 +29,11 @@ export default function TaskForm({ task, track_name, extensions }: TaskActionsPr
 
     const { register, handleSubmit, control, setValue, formState: { errors } } = useForm<MemberTaskSend>({
         defaultValues: {
-            task_id: task.id
-        }
+            task_id: task.id,
+        },
     });
 
     const { ...resetFilesRegister } = register('files');
-
     const selectedFiles = useWatch({ control, name: 'files' });
 
     const appendFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,13 +43,12 @@ export default function TaskForm({ task, track_name, extensions }: TaskActionsPr
         const dt = new DataTransfer();
 
         if (selectedFiles) {
-            Array.from(selectedFiles).forEach(f => dt.items.add(f as unknown as File));
+            Array.from(selectedFiles).forEach((f) => dt.items.add(f as unknown as File));
         }
 
-        Array.from(newFiles).forEach(f => dt.items.add(f));
+        Array.from(newFiles).forEach((f) => dt.items.add(f));
 
         setValue('files', dt.files as unknown as string[], { shouldValidate: true });
-
         e.target.value = '';
     };
 
@@ -89,20 +89,22 @@ export default function TaskForm({ task, track_name, extensions }: TaskActionsPr
                 if (error.status === 415) {
                     return error.error.detail;
                 }
-                return tr("taskSubError")
+                return tr('taskSubError');
             },
-            finally: () => setIsloading(false)
+            finally: () => setIsloading(false),
         });
     };
 
     const clearFiles = () => setValue('files', undefined);
 
     return (
-        <Paper elevation={0} className="border border-slate-200 rounded-2xl overflow-hidden bg-white p-6 md:p-8">
-            <form onSubmit={handleSubmit(sendTaskRequest)} className='flex flex-col gap-6'>
-
+        <Paper
+            elevation={0}
+            className="rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm p-6 sm:p-8"
+        >
+            <form onSubmit={handleSubmit(sendTaskRequest)} className="flex flex-col gap-6">
                 <div className="w-full">
-                    <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 1 }}>
+                    <Typography variant="subtitle2" color="text.primary" sx={{ mb: 1.5 }} className='font-[700px]'>
                         {tr('attach')}
                     </Typography>
 
@@ -117,12 +119,12 @@ export default function TaskForm({ task, track_name, extensions }: TaskActionsPr
                 </div>
 
                 <div>
-                    <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 1 }}>
+                    <Typography variant="subtitle2" color="text.primary" sx={{ mb: 1.5 }} className='font-[700px]'>
                         {tr('notes')}
                     </Typography>
                     <LocaledTextField
                         placeholder={tr('notes')}
-                        {...register("notes")}
+                        {...register('notes')}
                         minRows={4}
                         multiline
                         fullWidth
@@ -132,15 +134,27 @@ export default function TaskForm({ task, track_name, extensions }: TaskActionsPr
                 </div>
 
                 <Button
-                    variant='contained'
-                    type='submit'
+                    variant="contained"
+                    type="submit"
                     size="large"
                     disabled={isLoading}
-                    sx={{ py: 1.5, borderRadius: 2, fontWeight: 'bold', mt: 2 }}
+                    startIcon={
+                        isLoading
+                            ? <CircularProgress size={18} color="inherit" />
+                            : <SendRoundedIcon fontSize="small" />
+                    }
+                    sx={{
+                        py: 1.5,
+                        borderRadius: 2.5,
+                        fontWeight: 700,
+                        mt: 1,
+                        boxShadow: 'none',
+                        '&:hover': { boxShadow: 'none' },
+                    }}
                 >
                     {isLoading ? tr('submiting') : tr('submitTask')}
                 </Button>
             </form>
         </Paper>
-    )
+    );
 }

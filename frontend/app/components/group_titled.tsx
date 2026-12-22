@@ -12,7 +12,7 @@ type GroupTitledProps = {
 export default function GroupTitled({ title, caption, children }: GroupTitledProps) {
     return (
         <Paper elevation={0} className="p-6 border border-slate-200 rounded-2xl">
-            <Typography variant="h6" fontWeight="bold" gutterBottom>
+            <Typography variant="h6" className='font-bold' gutterBottom>
                 {title}
             </Typography>
             {caption && <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>

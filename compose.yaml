@@ -4,6 +4,22 @@ services:
     image: docker.io/library/postgres:18.3
     restart: always
     user: postgres
+    command: 
+      - postgres
+      - -c
+      - max_connections=150
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - idle_in_transaction_session_timeout=30000
     volumes:
       - db-data:/var/lib/postgresql/
     expose:
@@ -112,6 +128,8 @@ services:
         NEXT_API_URL: ${NEXT_API_URL}
     image: localhost/bdayateam/frontend:latest
     # image: bdayateam/frontend:dev
+    deploy:
+      replicas: 3
     env_file:
       - ./frontend/.env
     extra_hosts:

@@ -35,6 +35,7 @@ def generate_jwts_for_user(user: BdayaUser) -> GeneratedJWT:
     
     if user.is_member or user.is_technical:
         claims['track_id'] = user.track.pk # type: ignore
+        claims['track_slug'] = user.track.slug # type: ignore
     
     tokens = create_token_pair(
         user, 

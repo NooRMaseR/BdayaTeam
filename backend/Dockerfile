@@ -35,8 +35,8 @@ RUN adduser \
     appuser
 
 RUN mkdir -p /app/media_files /app/logs && \
-    chown -R appuser:appuser /app/media_files && \
-    touch app.log
+    touch /app/app.log && \
+    chown -R appuser:appuser /app/media_files /app/logs /app/app.log
 
 COPY pyproject.toml uv.lock ./
 

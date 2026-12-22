@@ -41,13 +41,13 @@ def validate_collage_code(code: str) -> None:
     if not re.match(COLLAGE_CODE_PATTERN, code):
         raise ValidationError("collage Code is Not Valid")
 
-async def _validate_track_file(uploaded_file: UploadFile, track: Track, extensions: Iterable[str]) -> UploadFile:
+async def _validate_track_file(uploaded_file: UploadFile, track_name: str, extensions: Iterable[str]) -> UploadFile:
     ext = Path(uploaded_file.filename).suffix[1:].lower()
     if ext == "jpeg":
         ext = "jpg"
     
     if ext not in extensions:
-        raise ValueError(f"Extension '{ext}' is not allowed for {track.name}.")
+        raise ValueError(f"Extension '{ext}' is not allowed for {track_name}.")
 
     chunk = await uploaded_file.read(2048)
     await uploaded_file.seek(0)
@@ -74,12 +74,13 @@ async def _validate_track_file(uploaded_file: UploadFile, track: Track, extensio
 
     return uploaded_file
 
-async def validate_track_task_files(uploaded_files: Iterable[UploadFile], track: Track) -> list[UploadFile]:
+async def validate_track_task_files(uploaded_files: Iterable[UploadFile], track_id: int, track_name: str) -> list[UploadFile]:
     """Validates a file against the track's allowed extensions and magic numbers
 
     Args:
         uploaded_files (Iterable[UploadFile]): the uploaded files to process
-        track (Track): the track instance itself
+        track_id (int): the track id
+        track_name (str): the track name
 
     Raises:
         ValueError: if rules aren't set for this track
@@ -98,13 +99,13 @@ async def validate_track_task_files(uploaded_files: Iterable[UploadFile], track:
     
 
     try:
-        rules = await AllowedTrackFileExtention.objects.only("extensions").aget(track=track)
+        rules = await AllowedTrackFileExtention.objects.only("extensions").aget(track_id=track_id)
     except AllowedTrackFileExtention.DoesNotExist:
-        raise ValueError(f"No upload rules defined for track: {track.name}")
+        raise ValueError(f"No upload rules defined for track: {track_name}")
     
     return await asyncio.gather(
         *[
-            _validate_track_file(file, track, rules.extensions)
+            _validate_track_file(file, track_name, rules.extensions)
             for file in uploaded_files
         ]
     )

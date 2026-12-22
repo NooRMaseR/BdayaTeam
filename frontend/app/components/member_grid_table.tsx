@@ -45,8 +45,6 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { toast } from 'sonner';
-import * as XLSX from 'xlsx';
-
 
 type GridProps = {
     rows: GridRowsProp;
@@ -110,27 +108,52 @@ const StyledTextField = styled(LocaledTextField)<{
 function ExportExcelMenuItem({ hideMenu }: { hideMenu?: () => void }) {
     const apiRef = useGridApiContext();
 
-    const handleExport = () => {
-        const visibleColumns = gridVisibleColumnDefinitionsSelector(apiRef);
+    const handleExport = async () => {
+        const ExcelJS = (await import('exceljs')).default;
+
+        const visibleColumns = gridVisibleColumnDefinitionsSelector(apiRef).filter(
+            (col) => col.field !== '__check__' && col.type !== 'actions'
+        );
         const filteredSortedRowIds = gridFilteredSortedRowIdsSelector(apiRef);
 
-        const exportData = filteredSortedRowIds.map((id) => {
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Data');
+
+        // Define columns (header + key + optional width)
+        worksheet.columns = visibleColumns.map((col) => ({
+            header: col.headerName || col.field,
+            key: col.field,
+            width: Math.max((col.headerName || col.field).length + 5, 15),
+        }));
+
+        // Bold header row
+        worksheet.getRow(1).font = { bold: true };
+
+        // Add rows
+        filteredSortedRowIds.forEach((id) => {
             const row = apiRef.current.getRow(id);
-            const formattedRow: Record<string, any> = {};
+            const rowData: Record<string, unknown> = {};
 
             visibleColumns.forEach((col) => {
-                if (col.field !== '__check__' && col.type !== 'actions') {
-                    formattedRow[col.headerName || col.field] = row[col.field];
-                }
+                rowData[col.field] = row[col.field];
             });
-            return formattedRow;
+
+            worksheet.addRow(rowData);
         });
 
-        const worksheet = XLSX.utils.json_to_sheet(exportData);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Data');
+        // Generate buffer & trigger download in the browser
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
 
-        XLSX.writeFile(workbook, 'Grid_Export.xlsx');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Grid_Export.xlsx';
+        a.click();
+        URL.revokeObjectURL(url);
+
         hideMenu?.();
     };
 

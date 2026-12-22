@@ -1,6 +1,6 @@
 'use client';
 
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import IconButton from '@mui/material/IconButton';
@@ -51,7 +51,7 @@ function PopulatedFilesList({ selectedFiles, onClear, onRemoveFile }: PopulatedF
         <div className="border border-slate-200 rounded-xl p-4 dark:bg-(--dark-color) bg-slate-50 flex flex-col gap-2">
             <div className="flex justify-between items-center mb-2 border-b border-slate-200 pb-2">
                 <div className="flex items-center gap-3">
-                    <Typography variant="caption" fontWeight="bold" color="text.secondary" className="uppercase tracking-wider">
+                    <Typography variant="caption" color="secondary" className="uppercase tracking-wider font-bold">
                         {selectedFiles?.length} File(s) Selected
                     </Typography>
                     

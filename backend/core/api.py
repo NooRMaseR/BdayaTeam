@@ -24,7 +24,7 @@ lazy from django.conf import settings
 lazy from django.contrib import auth
 lazy from member.models import Member
 
-lazy from utils import DEFAULT_CACHE_DURATION, STORE, generate_jwts_for_user, serializer_encoder, wrap_compressed_http_response
+lazy from utils import DEFAULT_CACHE_DURATION, STORE, generate_jwts_for_user, serializer_encoder
 lazy from channels.routing import URLRouter
 lazy from asgiref.sync import sync_to_async
 lazy from typing import Annotated

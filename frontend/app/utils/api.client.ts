@@ -99,8 +99,8 @@ export function validateTaskFiles(e: React.ChangeEvent<HTMLInputElement, HTMLInp
     };
 
     totalSize = totalSize / 1024 / 1024;
-    if (totalSize > 300) {
-        toast.error(tr("bigFile", {size: "300MB"}));
+    if (totalSize > 100) {
+        toast.error(tr("bigFile", {size: "100MB"}));
         e.target.value = '';
         return;
     }
