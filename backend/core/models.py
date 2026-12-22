@@ -2,8 +2,8 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from phonenumber_field.modelfields import PhoneNumberField
 from django.core.exceptions import ValidationError
 from imagekit.models import ProcessedImageField
-from django.db import models
 from django.utils.text import slugify
+from django.db import models
 
 
 def generate_track_slug(name: str) -> str:

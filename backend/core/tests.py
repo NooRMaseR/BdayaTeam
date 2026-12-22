@@ -115,37 +115,36 @@ class TestCore(TestCase):
         data = response.json()
         self.assertEqual(data['name'], self.track_python.name)
 
-    # def test_add_track(self) -> None:
-    #     fake_image = SimpleUploadedFile(
-    #         name='test_image.jpg',
-    #         content=generate_dummy_image(),
-    #         content_type='image/jpeg'
-    #     )
-    #     with TestClient(bolt) as client:
-    #         login_res = client.post(
-    #             "/api/login/",
-    #             json={
-    #                 "email": self.org_user.email,
-    #                 "password": "password",
-    #             },
-    #         )
-    #         access_token = login_res.cookies.get("access_token")
-    #         self.assertIsNotNone(access_token)
-    #         client.cookies = {"access_token": access_token} # type: ignore
-    #         response = client.post(
-    #             "/api/tracks/",
-    #             data={
-    #                 "name": "C-Sharp",
-    #                 "en_description": "test desc",
-    #                 "ar_description": "وصف اختبار",
-    #                 "prefix": "c",
-    #             },
-    #             files={
-    #                 "image": fake_image
-    #             }
-    #         )
-    #     print(response.json())
-    #     self.assertEqual(response.status_code, 201)
+    def test_add_track(self) -> None:
+        fake_image = SimpleUploadedFile(
+            name='test_image.jpg',
+            content=generate_dummy_image(),
+            content_type='image/jpeg'
+        )
+        with TestClient(bolt, headers={"Sec-Fetch-Site": "same-origin"}) as client:
+            login_res = client.post(
+                "/api/login/",
+                json={
+                    "email": self.org_user.email,
+                    "password": "password",
+                },
+            )
+            access_token = login_res.cookies.get("access_token")
+            self.assertIsNotNone(access_token)
+            client.cookies = {"access_token": access_token} # type: ignore
+            response = client.post(
+                "/api/tracks/",
+                data={
+                    "name": "C#",
+                    "en_description": "test desc",
+                    "ar_description": "وصف اختبار",
+                    "prefix": "c",
+                },
+                files={
+                    "image": fake_image
+                } 
+            )
+        self.assertEqual(response.status_code, 201)
 
     def test_auth(self) -> None:
         with TestClient(bolt) as client:

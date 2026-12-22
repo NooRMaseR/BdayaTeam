@@ -1,4 +1,4 @@
-from huey.contrib.djhuey import task, db_task, periodic_task
+from huey.contrib.djhuey import task, db_task, periodic_task, lock_task
 from django.template.loader import render_to_string
 from django.core.mail import send_mail
 from django.db import transaction
@@ -71,6 +71,7 @@ def delete_all_tracks() -> None:
         Track.objects.all().delete()
 
 @task(retries=3, retry_delay=10)
+@lock_task("smtp-send-lock")
 def send_member_email(username: str, email: str, password: str, code: str, track: str) -> None:
     template = render_to_string(
         "register_email.html", 

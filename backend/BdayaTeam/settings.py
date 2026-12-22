@@ -38,7 +38,7 @@ ALLOWED_HOSTS = (
     "127.0.0.1",
     "nginx",
     "bolt",
-    "jacket-king-cbs-elections.trycloudflare.com",
+    "bookmark-takes-fever-myers.trycloudflare.com",
     "testserver.local",
 )
 
@@ -67,7 +67,6 @@ INSTALLED_APPS = (
     "django.contrib.postgres",
     # "django_er_diagram", #! debug only
     "graphene_django",
-    "corsheaders",
     "phonenumber_field",
     "huey.contrib.djhuey",
     "imagekit",
@@ -83,7 +82,6 @@ INSTALLED_APPS = (
 )
 
 MIDDLEWARE = (
-    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
@@ -343,7 +341,7 @@ UNFOLD = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # security settings
-BOLT_MAX_UPLOAD_SIZE = 300 * 1024 * 1024 # 300MB
+BOLT_MAX_UPLOAD_SIZE = 105 * 1024 * 1024 # 105MB
 BOLT_COMPRESSION = False
 
 CORS_ALLOW_CREDENTIALS = True
@@ -353,7 +351,7 @@ CORS_ALLOWED_ORIGINS = (
     "https://localhost:3000",
     "https://localhost:8000",
     "http://localhost:8000",
-    "https://jacket-king-cbs-elections.trycloudflare.com",
+    "https://bookmark-takes-fever-myers.trycloudflare.com",
 )
 
 CSRF_TRUSTED_ORIGINS = (
@@ -362,7 +360,7 @@ CSRF_TRUSTED_ORIGINS = (
     "https://localhost:3000",
     "https://localhost:8000",
     "http://localhost:8000",
-    "https://jacket-king-cbs-elections.trycloudflare.com",
+    "https://bookmark-takes-fever-myers.trycloudflare.com",
 )
 CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SAMESITE = "Lax"

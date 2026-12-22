@@ -71,7 +71,7 @@ def move_member_to_another_track(code: str, current_track: str, move_to_track: s
     )
     track = get_object_or_404(Track.objects.only("id"), name=move_to_track)
 
-    member.delete()
+    member.bdaya_user.delete()
     create_member_transaction(
         RegisterRequestMSG(
             name=member.bdaya_user.username,

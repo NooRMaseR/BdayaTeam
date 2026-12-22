@@ -45,8 +45,8 @@ RUN useradd \
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 
-RUN mkdir -p ./.next/cache && \
-    chown -R appuser:appuser ./.next/cache
+RUN mkdir -p ./.next/cache ./.next/server/route-cache && \
+    chown -R appuser:appuser ./.next/cache ./.next/server
 
 USER appuser
 

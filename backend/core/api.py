@@ -302,7 +302,7 @@ def create_member_transaction(payload: api_schemas.RegisterRequestMSG) -> Member
             return member
             
     except IntegrityError:
-        raise ValueError("something went wrong, Please try again.")
+        raise BadRequest(detail="something went wrong, Please try again.")
 
 @bolt.get("/test-auth/", tags=['Auth'], response_model=api_schemas.TestAuthResponseMSG, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated()])
 async def test_auth(request: Request):

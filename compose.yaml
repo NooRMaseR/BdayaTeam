@@ -52,10 +52,10 @@ services:
       - backend_static:/app/static_files
       - ./backend/backups:/app/backups
       # - ./backend:/app #! dev only
-      # - /app/.venv
+      # - /app/.venv #! dev only
     healthcheck:
-      test: ["CMD-SHELL", "curl -f https://localhost:8443/api/health/ || exit 1"]
-      interval: 30s
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/health/ || exit 1"]
+      interval: 1m
       timeout: 5s
       retries: 5
       start_period: 10s
@@ -80,7 +80,7 @@ services:
     restart: always
     env_file:
       - ./backend/.env
-    command: ["uv", "run", "--no-dev", "manage.py", "run_huey"]
+    command: ["python", "manage.py", "run_huey"]
     # volumes:
     #   - ./backend:/app #! debug only
     develop:

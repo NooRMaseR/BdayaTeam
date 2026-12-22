@@ -1,10 +1,10 @@
 lazy from .api import bolt
 lazy from core.api import bolt as core_bolt
 lazy from datetime import timedelta
-lazy from django.test import TestCase, TransactionTestCase
 lazy from django.utils import timezone
 lazy from django.core.cache import cache
 lazy from django_bolt.testing import TestClient
+lazy from django.test import TransactionTestCase
 lazy from django.core.files.uploadedfile import SimpleUploadedFile
 
 lazy from core.models import BdayaUser, Track, UserRole
@@ -179,50 +179,56 @@ class TestTechnical(TransactionTestCase):
         data = response.json()
         self.assertDictEqual(data, {"detail": 'Only Technicals Are Allowed'})
         
-    # async def test_add_task(self) -> None:
-    #     response = await self.tech_client.post(
-    #         "/api/technical/tasks/",
-    #         {
-    #             "task_number": 6,
-    #             "expires_at": timezone.now() + timedelta(days=1),
-    #             "description": "a task"
-    #         },
-    #         JSON_CONTENT_TYPE
-    #     )
+    def test_add_task(self) -> None:
+        token = self.get_tech_token()
+        with TestClient(bolt, headers={"Sec-Fetch-Site": "same-origin"}) as client:
+            client.cookies = token # type: ignore
+            response = client.post(
+                "/api/technical/tasks/",
+                data={
+                    "task_number": 6,
+                    "expires_at": (timezone.now() + timedelta(days=1)).isoformat(),
+                    "description": "a task"
+                },
+            )
+        self.assertEqual(response.status_code, 201)
         
-    #     self.assertEqual(response.status_code, 201)
+    def test_add_dublicated_task(self) -> None:
+        token = self.get_tech_token()
+        with TestClient(bolt, headers={"Sec-Fetch-Site": "same-origin"}) as client:
+            client.cookies = token # type: ignore
+            response = client.post(
+            "/api/technical/tasks/",
+            data={
+                "task_number": 5,
+                "expires_at": (timezone.now() + timedelta(days=1)).isoformat(),
+                "description": "a task"
+            }
+        )
+        data = response.json()
         
-    # async def test_add_dublicated_task(self) -> None:
-    #     response = await self.tech_client.post(
-    #         "/api/technical/tasks/",
-    #         {
-    #             "task_number": 5,
-    #             "expires_at": timezone.now() + timedelta(days=1),
-    #             "description": "a task"
-    #         },
-    #         JSON_CONTENT_TYPE
-    #     )
-    #     data = response.json()
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(data.get('task_number'))
+        self.assertEqual(data['task_number'], "This task number already exists")
         
-    #     self.assertEqual(response.status_code, 400)
-    #     self.assertTrue(data.get('task_number'))
-    #     self.assertEqual(data['task_number'], "This task number already exists")
+    def test_add_invalid_past_date_task(self) -> None:
+        token = self.get_tech_token()
+        with TestClient(bolt, headers={"Sec-Fetch-Site": "same-origin"}) as client:
+            client.cookies = token # type: ignore
+            response = client.post(
+                "/api/technical/tasks/",
+                data={
+                    "task_number": 6,
+                    "expires_at": (timezone.now() - timedelta(days=1)).isoformat(),
+                    "description": "a task"
+                }
+            )
+        data = response.json()
         
-    # async def test_add_invalid_past_date_task(self) -> None:
-    #     response = await self.tech_client.post(
-    #         "/api/technical/tasks/",
-    #         {
-    #             "task_number": 6,
-    #             "expires_at": timezone.now() - timedelta(days=1),
-    #             "description": "a task"
-    #         },
-    #         JSON_CONTENT_TYPE
-    #     )
-    #     data = response.json()
-        
-    #     self.assertEqual(response.status_code, 422)
-    #     self.assertTrue(data.get('detail'))
-    #     self.assertEqual(data['detail'][0]['ctx']['error'], "expires_at cannot be in the past")
+        self.assertEqual(response.status_code, 422)
+        self.assertTrue(data.get('detail'))
+        self.assertEqual(data['detail'][0]['type'], "value_error")
+        self.assertEqual(data['detail'][0]['msg'], "expires_at cannot be in the past")
     
     def test_get_one_task(self) -> None:
         token = self.get_tech_token()
@@ -235,27 +241,33 @@ class TestTechnical(TransactionTestCase):
         self.assertFalse(data['expired'])
         self.assertEqual(data['task_number'], 1)
         
-    # async def test_update_task(self) -> None:
-    #     response = await self.tech_client.put(
-    #         f"/api/technical/tasks/{self.created_tasks[1].pk}/",
-    #         {
-    #             "task_number": self.created_tasks[1].task_number,
-    #             "expires_at": timezone.now() + timedelta(days=1),
-    #             "description": "a task update"
-    #         },
-    #         JSON_CONTENT_TYPE
-    #     )
+    def test_update_task(self) -> None:
+        token = self.get_tech_token()
+        with TestClient(bolt, headers={"Sec-Fetch-Site": "same-origin"}) as client:
+            client.cookies = token # type: ignore
+            response = client.put(
+                f"/api/technical/tasks/{self.created_tasks[1].pk}/",
+                data={
+                    "task_number": self.created_tasks[1].task_number,
+                    "expires_at": (timezone.now() + timedelta(days=1)).isoformat(),
+                    "description": "a task update"
+                },
+            )
         
-    #     self.assertEqual(response.status_code, 204)
-    #     check_response = await self.tech_client.get(f"/api/technical/tasks/{self.created_tasks[1].pk}/")
-    #     data = check_response.json()
+            self.assertEqual(response.status_code, 204)
+            check_response = client.get(f"/api/technical/tasks/{self.created_tasks[1].pk}/")
+            
+        data = check_response.json()
         
-    #     self.assertEqual(check_response.status_code, 200)
-    #     self.assertEqual(data['description'], "a task update")
+        self.assertEqual(check_response.status_code, 200)
+        self.assertEqual(data['description'], "a task update")
 
-    # async def test_delete_nonexistent_task(self) -> None:
-    #     response = await self.tech_client.delete("/api/technical/tasks/9999/")
-    #     self.assertEqual(response.status_code, 404)
+    def test_delete_nonexistent_task(self) -> None:
+        token = self.get_tech_token()
+        with TestClient(bolt, headers={"Sec-Fetch-Site": "same-origin"}) as client:
+            client.cookies = token # type: ignore
+            response = client.delete("/api/technical/tasks/9999/")
+        self.assertEqual(response.status_code, 404)
 
     def test_get_members_with_tasks(self) -> None:
         token = self.get_tech_token()
