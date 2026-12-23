@@ -1,7 +1,7 @@
 from core.auth import JWT_COOKIES_AUTH
-from core.models import BdayaUser, Track
+from core.models import Track, TrackMaterial
 from core.serializers import TrackNameOnlyMSGSerializer
-from core.permissions import IsTechnical, IsTechnicalOrMember
+from core.permissions import IsTechnical, IsTechnicalOrMember, check_same_track
 from notifications.tasks import send_notification_to_track_members, send_notification_to_user
 
 from member.serializers import MemberTechnicalMSGSerializer, RecivedTaskMSGSerializer
@@ -9,23 +9,28 @@ from member.models import AllowedTrackFileExtention, Member, ReciviedTask
 from member.caches import member_profile_cache_key, tasks_cache_key
 
 from .models import MemberTechEditType, Task, TaskImage
-from .serializers import TaskMSGSerializer, TrackExtenstionsSerializer
+from .serializers import TaskMSGSerializer, TrackExtenstionsSerializer, TrackMaterialMSGSerializer
 from .api_schemas import (
     TaskCreateRequestMSG,
     TaskSignRequestMSG,
     TechnicalMembersTasksUpdateRequestMSG,
     TrackExtensionsRequestMSG,
+    TrackMaterialCreateMSG,
+    TrackMaterialUpdateMSG,
 )
 from .caches import (
     extenstions_cache_key,
+    materials_cache_key,
     members_by_technicals_cache_key,
     tasks_from_memebrs_cache_key,
     technical_tasks_cache_key,
     task_view_cache_key,
 )
 
-from utils import DEFAULT_CACHE_DURATION, encode_compress, wrap_compressed_http_response
+from utils import DEFAULT_CACHE_DURATION, SAFE_MIMETYPES, encode_compress, wrap_compressed_http_response
+from urllib.parse import quote
 from typing import Annotated
+import mimetypes
 
 from django.db.models.functions import Coalesce
 from asgiref.sync import sync_to_async
@@ -43,10 +48,10 @@ from django.db.models import (
     Count,
     Q,
 )
-from django_bolt import BoltAPI, IsAuthenticated, Request, Response, status
-from django_bolt.exceptions import NotFound, BadRequest, Forbidden
+from django_bolt import BoltAPI, Depends, Request, Response, status
+from django_bolt.exceptions import NotFound, BadRequest
+from django_bolt.serializers import PositiveInt, Slug
 from django_bolt.param_functions import Form
-from django_bolt.serializers import Slug
 
 bolt = BoltAPI(
     prefix="/api/technical/",
@@ -96,7 +101,7 @@ async def tech_get_all(request: Request):
     await cache.aset(technical_tasks_cache_key(track_id), encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
 
-@bolt.post("/tasks/", status_code=201, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
+@bolt.post("/tasks/", status_code=201, auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
 async def add_task(request: Request, payload: Annotated[TaskCreateRequestMSG, Form()]):
     "create a task"
     
@@ -145,7 +150,7 @@ async def add_task(request: Request, payload: Annotated[TaskCreateRequestMSG, Fo
     )
     return Response(status_code=status.HTTP_201_CREATED)
 
-@bolt.get("/tasks/{task_id}/", response_model=TaskMSGSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnicalOrMember])
+@bolt.get("/tasks/{task_id}/", response_model=TaskMSGSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsTechnicalOrMember])
 async def get_one_task(task_id: int):
     "get one task"
     
@@ -180,7 +185,7 @@ async def get_one_task(task_id: int):
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return Response(encoded_data)
 
-@bolt.put('/tasks/{task_id}/', status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
+@bolt.put('/tasks/{task_id}/', status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
 async def update_task(request: Request, task_id: int, payload: Annotated[TaskCreateRequestMSG, Form()]):
     "update task info"
     
@@ -189,12 +194,12 @@ async def update_task(request: Request, task_id: int, payload: Annotated[TaskCre
     if not track_id or not track_slug:
         raise BadRequest(detail="user has no track")
     
-    data_to_update: set[str] = set()
-
     try:
         TASK = await Task.objects.aget(id=task_id)
     except Task.DoesNotExist:
         raise NotFound(detail=f"Task with id {task_id} does not exists")
+    
+    data_to_update: set[str] = set()
     
     if payload.task_number:
         TASK.task_number = payload.task_number
@@ -242,7 +247,7 @@ async def update_task(request: Request, task_id: int, payload: Annotated[TaskCre
     except Exception as e:
         raise BadRequest(detail=repr(e))
 
-@bolt.delete('/tasks/{task_id}/', status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
+@bolt.delete('/tasks/{task_id}/', status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
 async def delete_task(request: Request, task_id: int):
     """delete task
     
@@ -269,7 +274,7 @@ async def delete_task(request: Request, task_id: int):
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-@bolt.get("/tasks/{task_id}/recived/", response_model=list[RecivedTaskMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
+@bolt.get("/tasks/{task_id}/recived/", response_model=list[RecivedTaskMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
 async def get_recived_tasks_from_members(request: Request, task_id: int):
     "get recived tasks from members"
     
@@ -310,7 +315,7 @@ async def get_recived_tasks_from_members(request: Request, task_id: int):
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
 
-@bolt.post("/tasks/{task_id}/recived/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
+@bolt.post("/tasks/{task_id}/recived/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
 async def sign_task(request: Request, task_id: int, payload: TaskSignRequestMSG):
     "sign a task with a `degree` and `message`"
     
@@ -355,17 +360,13 @@ async def sign_task(request: Request, task_id: int, payload: TaskSignRequestMSG)
     
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-@bolt.get("/members/{track_name}/with-tasks/", response_model=list[MemberTechnicalMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
-async def get_members(request: Request, track_name: Slug):
+@bolt.get("/members/{track_name}/with-tasks/", response_model=list[MemberTechnicalMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
+async def get_members(request: Request, same_track = Depends(check_same_track)):
     "get all track members with their sent tasks"
     
-    USER: BdayaUser = request.user
-    track_obj: Track = USER.track # type: ignore
-    
-    if USER.is_technical and track_obj.slug != track_name:
-        raise Forbidden(detail=f"Not Your Track {USER.username}")
+    track_id: int = request.context["auth_claims"].get("track_id")
 
-    CACHE_KEY = members_by_technicals_cache_key(track_obj.pk)
+    CACHE_KEY = members_by_technicals_cache_key(track_id)
     if cached_data := await cache.aget(CACHE_KEY):
         return wrap_compressed_http_response(cached_data)
 
@@ -380,7 +381,7 @@ async def get_members(request: Request, track_name: Slug):
         )
         .select_related("bdaya_user", "bdaya_user__track")
         .order_by("joined_at")
-        .filter(track=track_obj)
+        .filter(track_id=track_id)
     )
     
     data = await MemberTechnicalMSGSerializer.afrom_models(members)
@@ -388,7 +389,7 @@ async def get_members(request: Request, track_name: Slug):
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return wrap_compressed_http_response(encoded_data)
 
-@bolt.put("/members/{track_name}/with-tasks/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
+@bolt.put("/members/{track_name}/with-tasks/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
 async def update_member_task(request: Request, track_name: Slug, payload: TechnicalMembersTasksUpdateRequestMSG): # type: ignore
     "update a reviewed task"
     
@@ -410,10 +411,10 @@ async def update_member_task(request: Request, track_name: Slug, payload: Techni
     recivied_task.signed_by_id = request.context['auth_claims']['sub'] # type: ignore
             
     await recivied_task.asave()
-    cache.delete(members_by_technicals_cache_key(request.context['auth_claims']['track_id']))
+    cache.delete(members_by_technicals_cache_key(request.context['auth_claims'].get('track_id')))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-@bolt.get("/extension/", response_model=TrackExtenstionsSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnicalOrMember])
+@bolt.get("/extension/", response_model=TrackExtenstionsSerializer, auth=[JWT_COOKIES_AUTH], guards=[IsTechnicalOrMember])
 async def get_extensions(request: Request):
     track_id: int | None = request.context["auth_claims"].get("track_id")
     if not track_id:
@@ -424,7 +425,7 @@ async def get_extensions(request: Request):
     if cached_data:=await cache.aget(CACHE_KEY):
         return Response(cached_data)
     
-    TRACK: Track = request.user.track # type: ignore
+    TRACK = await Track.objects.aget(id=track_id)
     try:
         exts = await AllowedTrackFileExtention.objects.only("extensions").aget(track=TRACK)
     except AllowedTrackFileExtention.DoesNotExist:
@@ -434,7 +435,7 @@ async def get_extensions(request: Request):
     await cache.aset(CACHE_KEY, encoded_data, DEFAULT_CACHE_DURATION)
     return Response(encoded_data)
 
-@bolt.put("/extension/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsAuthenticated(), IsTechnical])
+@bolt.put("/extension/", status_code=204, auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
 async def update_extensions(request: Request, payload: TrackExtensionsRequestMSG):
     track_id: int | None = request.context["auth_claims"].get("track_id")
     if not track_id:
@@ -458,3 +459,93 @@ async def update_extensions(request: Request, payload: TrackExtensionsRequestMSG
     cache.delete(CACHE_KEY)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
+@bolt.get("/material/{track_name}/", response_model=list[TrackMaterialMSGSerializer], tags=["Materials"], auth=[JWT_COOKIES_AUTH], guards=[IsTechnicalOrMember])
+async def get_track_materials(request: Request, same_track = Depends(check_same_track)):
+    track_id: int = request.context['auth_claims'].get("track_id")
+    
+    CACHE_KEY = materials_cache_key(track_id)
+    if cached_data:= await cache.aget(CACHE_KEY):
+        return wrap_compressed_http_response(cached_data)
+    
+    material = TrackMaterial.objects.filter(track_id=track_id).values("id", "file", "file_name", "updated_at")
+    encoded_material = encode_compress(await TrackMaterialMSGSerializer.afrom_queryset_values(material))
+    await cache.aset(CACHE_KEY, encoded_material)
+    return wrap_compressed_http_response(encoded_material)
+
+@bolt.post("/material/{track_name}/", status_code=status.HTTP_201_CREATED, tags=["Materials"], auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
+async def add_track_material(request: Request, payload: Annotated[TrackMaterialCreateMSG, Form()], same_track = Depends(check_same_track)):
+    track_id: int = request.context['auth_claims'].get("track_id")
+    
+    await TrackMaterial.objects.acreate(track_id=track_id, file=payload.file.file, file_name=payload.file_name)
+    await cache.adelete(materials_cache_key(track_id))
+    return Response(status_code=status.HTTP_201_CREATED)
+    
+@bolt.patch("/material/{track_name}/{material_id}/", tags=["Materials"], auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
+async def edit_track_material(request: Request, material_id: PositiveInt, payload: Annotated[TrackMaterialUpdateMSG, Form()], same_track = Depends(check_same_track)):
+    track_id: int = request.context['auth_claims'].get("track_id")
+
+    try:
+        material = await TrackMaterial.objects.aget(id=material_id, track_id=track_id)
+    except TrackMaterial.DoesNotExist:
+        raise NotFound(detail="Material not found")
+    
+    needs_update: set[str] = set()
+
+    if payload.file_name is not None:
+        material.file_name = payload.file_name
+        needs_update.add("file_name")
+
+    if payload.file is not None:
+        material.file = payload.file.file # type: ignore
+        needs_update.add("file")
+
+    if needs_update:
+        needs_update.add("updated_at")
+        await material.asave(update_fields=needs_update)
+        await cache.adelete(materials_cache_key(track_id))
+    return Response()
+
+@bolt.delete("/material/{track_name}/{material_id}/", status_code=status.HTTP_204_NO_CONTENT, tags=["Materials"], auth=[JWT_COOKIES_AUTH], guards=[IsTechnical])
+async def delete_track_material(request: Request, material_id: PositiveInt, same_track = Depends(check_same_track)):
+    track_id: int = request.context["auth_claims"].get("track_id")
+
+    counter, _ = await TrackMaterial.objects.filter(id=material_id, track_id=track_id).adelete()
+    if counter == 0:
+        raise NotFound(detail="Material not found")
+    
+    await cache.adelete(materials_cache_key(track_id))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@bolt.get("/protected_media/materials/{material_id}/", tags=["Materials"], auth=[JWT_COOKIES_AUTH], guards=[IsTechnicalOrMember])
+async def get_protected_material(request: Request, material_id: PositiveInt):
+    """Access a protected track material file.
+
+    Only allows a `technical` or `member` belonging to the same track
+    to open/download the material.
+    """
+    
+    track_id: int | None = request.context["auth_claims"].get("track_id")
+
+    try:
+        document = await TrackMaterial.objects \
+            .only("id", "file", "file_name", "track_id") \
+            .aget(id=material_id, track_id=track_id)
+    except TrackMaterial.DoesNotExist:
+        raise NotFound(detail=f"Material does not exist")
+
+    content_type, _ = mimetypes.guess_type(document.file.name)
+
+    nginx_url = quote(f"/api/media/{document.file.name}")
+    final_content_type = content_type or "application/octet-stream"
+
+    disposition_type = "inline" if final_content_type in SAFE_MIMETYPES else "attachment"
+    download_name = document.file_name or document.file.name.rsplit("/", 1)[-1]
+
+    return Response(
+        b"",
+        media_type=final_content_type,
+        headers={
+            "X-Accel-Redirect": nginx_url,
+            "Content-Disposition": f"{disposition_type}; filename*=UTF-8''{quote(download_name)}",
+        },
+    )

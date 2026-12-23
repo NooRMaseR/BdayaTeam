@@ -71,6 +71,9 @@
     "typescript": "^7.1.2",
     "update-browserslist-db": "^1.4.0"
   },
+  "overrides": {
+    "openapi-typescript>typescript": "6.0.3"
+  },
   "trustedDependencies": [
     "@parcel/watcher",
     "@swc/core"

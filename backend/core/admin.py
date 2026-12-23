@@ -38,7 +38,7 @@ class BdayaUserAdmin(UnfoldModelAdmin):
         return super().save_model(request, obj, form, change)
 
 
-class TrackTechnichal(StackedInline):
+class TrackTechnicalInline(StackedInline):
     model = models.BdayaUser
     fields = ("username", "email", "phone_number")
     extra = 0
@@ -48,13 +48,28 @@ class TrackTechnichal(StackedInline):
     def get_queryset(self, request):
         return super().get_queryset(request).filter(role=models.UserRole.TECHNICAL)
 
+class TrackMaterialInline(StackedInline):
+    model = models.TrackMaterial
+    fields = ("file", "file_name")
+    extra = 0
+    tab=True
+    collapsible=True
+
 
 @admin.register(models.Track)
 class TrackAdmin(UnfoldModelAdmin):
     list_display = ("id", "image", "name", "prefix")
     list_display_links = ("id", "name")
     search_fields = ("name", )
-    inlines = [TrackTechnichal]
+    inlines = [TrackTechnicalInline, TrackMaterialInline]
+    paginator = InfinitePaginator
+    list_per_page = 50
+
+@admin.register(models.TrackMaterial)
+class TrackMaterialAdmin(UnfoldModelAdmin):
+    list_display = ("id", "track", "file_name",)
+    list_display_links = ("id", "track", "file_name")
+    search_fields = ("file_name", )
     paginator = InfinitePaginator
     list_per_page = 50
 

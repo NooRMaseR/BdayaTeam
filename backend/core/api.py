@@ -1,33 +1,33 @@
-lazy from organizer.caches import fired_members_by_organizer_cache_key, members_by_organizer_cache_key
+from organizer.caches import fired_members_by_organizer_cache_key, members_by_organizer_cache_key
 from organizer.serializers import SiteSettingsImagesMSGSerializer
-lazy from organizer import routing as org_websocket_routing
-lazy from organizer.models import SiteSetting
+from organizer import routing as org_websocket_routing
+from organizer.models import SiteSetting
 
-lazy from technical.caches import members_by_technicals_cache_key
+from technical.caches import members_by_technicals_cache_key
 from technical import routing as tech_websocket_routing
 
-from .permissions import IsOrganizer, IsSuperUser, JWTCookiesAuthentication
+from .permissions import IsOrganizer, IsSuperUser
 from .serializers import TrackMSGSerializer, TrackNameOnlyMSGSerializer
-lazy from .caches import TRACKS_CACHE_KEY, test_auth_key, track_cache_key
-lazy from .models import BdayaUser, Track, TrackCounter, UserRole
+from .caches import TRACKS_CACHE_KEY, test_auth_key, track_cache_key
+from .models import BdayaUser, Track, TrackCounter, UserRole
 lazy from .tasks import delete_all_tracks, send_member_email
 from .middleware import JWTSocketMiddleware
 
-lazy from .auth import JWT_COOKIES_AUTH
-lazy from . import api_schemas, routing as core_websocket_routing
+from .auth import JWT_COOKIES_AUTH, JWTCookiesAuthentication
+from . import api_schemas, routing as core_websocket_routing
 
 lazy from django.db import IntegrityError, transaction, connection
 lazy from django.utils.translation import gettext_lazy as _
 lazy from django.db.utils import OperationalError
-lazy from django.core.cache import cache, caches
+from django.core.cache import cache, caches
 lazy from django.conf import settings
-lazy from django.contrib import auth
-lazy from member.models import Member
+from member.models import Member
+from django.contrib import auth
 
-lazy from utils import DEFAULT_CACHE_DURATION, STORE, generate_jwts_for_user, serializer_encoder
-lazy from channels.routing import URLRouter
-lazy from asgiref.sync import sync_to_async
-lazy from typing import Annotated
+from utils import DEFAULT_CACHE_DURATION, STORE, generate_jwts_for_user, serializer_encoder
+from channels.routing import URLRouter
+from asgiref.sync import sync_to_async
+from typing import Annotated
 lazy import asyncio
 
 lazy from django_bolt.exceptions import BadRequest, NotFound, InternalServerError
@@ -236,7 +236,14 @@ async def refresh_tokens(request: Request):
     
     it looks for the the refresh token in the `cookies`, if not found then search for it in the `payload`
     """
-    tokens = generate_jwts_for_user(request.user)
+    
+    USER = (
+        await BdayaUser.objects
+        .select_related("track", "member")
+        .only("id", "username", "role", "is_superuser", "track_id", "track__slug", "member__code")
+        .aget(id=request.context['user_id'])
+    )
+    tokens = generate_jwts_for_user(USER)
     
     response = Response(status_code=status.HTTP_204_NO_CONTENT) \
     .set_cookie(
@@ -315,19 +322,25 @@ async def test_auth(request: Request):
     if cached_data:= await cache.aget(CACHE_KEY):
         return Response(cached_data)
     
-    user: BdayaUser = request.user
+    claims = request.context['auth_claims']
+    role: UserRole = claims.get("role")
+    track_id: int = claims.get("track_id")
+    username: str = claims.get("username")
+    is_superuser: bool = claims.get("is_superuser")
+    
     track: TrackNameOnlyMSGSerializer | None = None
     
-    if not user.is_organizer:
-        track = TrackNameOnlyMSGSerializer.from_model(user.track) # type: ignore
+    if role != UserRole.ORGANIZER:
+        track_obj = await Track.objects.aget(id=track_id)
+        track = TrackNameOnlyMSGSerializer.from_model(track_obj)
     
     settings = await SiteSetting.aget_solo()
     
     encoded_data = serializer_encoder.encode(
         api_schemas.TestAuthResponseMSG(
-            username= user.username,
-            is_admin= user.is_superuser,
-            role= UserRole(user.role),
+            username= username,
+            is_admin= is_superuser,
+            role= role,
             track= track,
             settings= SiteSettingsImagesMSGSerializer.from_model(settings)
         )

@@ -12,8 +12,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('core', '0001_initial'),
-        ('technical', '0001_initial'),
+        ('core', '0001_squashed_0005_trackmaterial'),
+        ('technical', '0001_squashed_0005_task_can_recive_tasks_after_expiration'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

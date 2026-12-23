@@ -1,4 +1,4 @@
-from huey.contrib.djhuey import task, db_task, periodic_task, lock_task
+from huey.contrib.djhuey import task, db_task, periodic_task
 from django.template.loader import render_to_string
 from django.core.mail import send_mail
 from django.db import transaction
@@ -7,8 +7,11 @@ from .models import Track
 from pathlib import Path
 from huey import crontab
 import subprocess
+import threading
 import tarfile
 import os
+
+_smtp_lock = threading.Lock()
 
 def backup_database() -> None:
     db_settings = settings.DATABASES['default']
@@ -65,13 +68,12 @@ def backup_db() -> None:
     backup_database()
     backup_media_files()
 
-@db_task(retry=2, retry_delay=10)
+@db_task(retries=2, retry_delay=10)
 def delete_all_tracks() -> None:
     with transaction.atomic():
         Track.objects.all().delete()
 
 @task(retries=3, retry_delay=10)
-@lock_task("smtp-send-lock")
 def send_member_email(username: str, email: str, password: str, code: str, track: str) -> None:
     template = render_to_string(
         "register_email.html", 
@@ -83,10 +85,11 @@ def send_member_email(username: str, email: str, password: str, code: str, track
             "track": track
         }
     )
-    send_mail(
-        "Welcome to Team Bdaya",
-        "Welcome",
-        from_email=None,
-        recipient_list=[email],
-        html_message=template
-    )
+    with _smtp_lock:
+        send_mail(
+            "Welcome to Team Bdaya",
+            "Welcome",
+            from_email=None,
+            recipient_list=[email],
+            html_message=template
+        )

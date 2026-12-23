@@ -30,10 +30,11 @@ you need to run docker/podman like this first
 
 ```bash
 # Docker
-docker compose up -d
+docker compose up -d --scale nextjs=4
 # Podman
-podman-compose up -d
+podman-compose up -d --scale nextjs=4
 ```
+
 
 <b><i>Note:</i></b>
 
@@ -69,7 +70,7 @@ docker compose restart bdayateam_bolt_1
 you can enable the docs from `backend/core/api.py` to test the endpoints or you can run this command to check `Redis` and the `Database`
 
 ```bash
-curl https://localhost/api/ready/ -i
+curl https://localhost:8443/api/ready/ -i
 ```
 
 ## Enjoy

@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
     },
   },
   reactCompiler: true,
-  allowedDevOrigins: ['jacket-king-cbs-elections.trycloudflare.com', 'localhost'],
+  allowedDevOrigins: ['jacket-king-cbs-elections.trycloudflare.com', 'localhost', 'localhost:8443'],
   output: "standalone",
   images: {
     remotePatterns: [

@@ -1,3 +1,4 @@
+import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
@@ -8,8 +9,8 @@ import AskNotificationButton from "@/app/components/notification_button";
 import NavigationCard from "../../../components/navigation_card";
 import { fetchSiteImage } from "@/app/utils/gql_applolo";
 import { getTranslations } from "next-intl/server";
-import BodyM from "@/app/components/bodyM";
 import SeeProfileCard from "./see_profile_card";
+import BodyM from "@/app/components/bodyM";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [tr, res] = await Promise.all([
@@ -91,6 +92,14 @@ export default async function TechnicalPage({ params }: TechnicalParams) {
               title={tr("tasks")}
               desc={tr("tasksDesc")}
               icon={<AssignmentOutlinedIcon fontSize="small" />}
+            />
+            
+            <NavigationCard
+              fullWidth
+              url={`${track}/material`}
+              title={tr("materials")}
+              desc={tr("materialsDesc")}
+              icon={<FolderOpenOutlinedIcon fontSize="small" />}
             />
             <NavigationCard
               fullWidth

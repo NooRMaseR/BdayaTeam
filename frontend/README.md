@@ -5,7 +5,7 @@
 to update `openAPI` support run this command
 
 ```bash
-NODE_TLS_REJECT_UNAUTHORIZED=0 bunx openapi-typescript https://localhost:8443/api/docs/openapi.json -o app/generated/api_types.ts
+NODE_TLS_REJECT_UNAUTHORIZED=0 bunx -p typescript@6.0.3 -p openapi-typescript@7.13.0 openapi-typescript https://localhost:8443/api/docs/openapi.json -o app/generated/api_types.ts
 ```
 
 ## GraphQL

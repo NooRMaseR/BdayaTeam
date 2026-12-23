@@ -1,7 +1,7 @@
-from typing import Any
 from .models import UserRole
-from .models import BdayaUser, UserRole
-from django_bolt import JWTAuthentication, Requires
+from django_bolt.serializers import Slug
+from django_bolt import Requires, Request
+lazy from django_bolt.exceptions import Forbidden
 
 
 IsSuperUser = Requires('is_superuser', True)
@@ -11,36 +11,13 @@ IsMember = Requires('role', UserRole.MEMBER, message="Only Members Are Allowed")
 IsTechnicalOrOrganizer = Requires('role', UserRole.TECHNICAL, UserRole.ORGANIZER, message="Only Technicals or Organizers Are Allowed")
 IsTechnicalOrMember = Requires('role', UserRole.TECHNICAL, UserRole.MEMBER, message="Only Technicals or Members Are Allowed")
 
-
-class JWTCookiesAuthentication(JWTAuthentication):
-    async def get_user(self, user_id: str | None, auth_context: dict[str, Any]) -> BdayaUser:
-        return await (
-            BdayaUser.objects.defer(
-                "track__prefix",
-                "joined_at",
-                "last_login",
-                "track__en_description",
-                "track__ar_description",
-                "track__image",
-                "member__joined_at",
-                "member__status",
-            )
-            .select_related("track", "member")
-            .aget(id=user_id)
-        )
+def check_same_track(request: Request, track_name: Slug) -> str:
+    "a `Dependency` that checks if the user is `technical` or `member` and if it's his track, otherwise it raises `forbidden` error"
     
-    def get_user_sync(self, user_id: str | None) -> Any | None:
-        return (
-            BdayaUser.objects.defer(
-                "track__prefix",
-                "joined_at",
-                "last_login",
-                "track__en_description",
-                "track__ar_description",
-                "track__image",
-                "member__joined_at",
-                "member__status",
-            )
-            .select_related("track", "member")
-            .get(id=user_id)
-        )
+    claims = request.context['auth_claims']
+    track_slug: str = claims.get("track_slug")
+    role: str = claims.get("role")
+    
+    if track_slug != track_name and (role == UserRole.TECHNICAL or role == UserRole.MEMBER):
+        raise Forbidden(detail="Not Your Track")
+    return track_name

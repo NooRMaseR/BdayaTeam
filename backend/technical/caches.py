@@ -13,3 +13,6 @@ def members_by_technicals_cache_key(track_id: int) -> str:
 
 def extenstions_cache_key(track_id: int) -> str:
     return f"{track_id}:ext"
+
+def materials_cache_key(track_id: int) -> str:
+    return f"materials:t{track_id}"

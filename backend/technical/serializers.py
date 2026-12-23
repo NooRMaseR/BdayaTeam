@@ -1,5 +1,6 @@
 from core.serializers import ExtraSerialization, TrackNameOnlyMSGSerializer
 from django_bolt.serializers import HttpsURL, Serializer
+from django_bolt import UploadFile
 from datetime import datetime
 
 class TaskSmallMSGSerializer(Serializer, ExtraSerialization, gc=False):
@@ -20,3 +21,9 @@ class TaskMSGSerializer(TaskSmallMSGSerializer, gc=True):
 class TrackExtenstionsSerializer(Serializer, ExtraSerialization):
     track: TrackNameOnlyMSGSerializer
     extensions: list[str] = []
+
+class TrackMaterialMSGSerializer(Serializer, ExtraSerialization, gc=False):
+    id: int
+    file: str
+    file_name: str
+    updated_at: datetime

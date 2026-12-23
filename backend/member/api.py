@@ -1,7 +1,5 @@
-from pprint import pprint
-
+from django_bolt.exceptions import NotFound, BadRequest, HTTPException, Forbidden
 from django_bolt import BoltAPI, IsAuthenticated, Request, Response, status
-from django_bolt.exceptions import NotFound, BadRequest, HTTPException
 from django.utils.translation import gettext_lazy as _
 from django.db import IntegrityError, transaction
 from django.shortcuts import aget_object_or_404
@@ -25,7 +23,7 @@ from django.db.models import (
 
 from core.auth import JWT_COOKIES_AUTH
 from core.permissions import IsMember
-from core.models import BdayaUser, Track
+from core.models import BdayaUser, UserRole
 from core.validators import validate_track_task_files
 
 from .serializers import MemberProfileMSGSerializer, RecivedTaskMSGSerializer
@@ -128,7 +126,11 @@ async def submit_task(request: Request, form: Annotated[TaskSubmitRequestMSG, Fo
     USER: BdayaUser = request.user
     
     try:
-        task = await Task.objects.only("id", "task_number", "created_at", "expires_at", "can_recive_tasks_after_expiration").aget(id=form.task_id)
+        task = (
+            await Task.objects
+            .only("id", "task_number", "created_at", "expires_at", "can_recive_tasks_after_expiration")
+            .aget(id=form.task_id)
+        )
     except Task.DoesNotExist:
         raise NotFound(detail=f"Task with id={form.task_id} does not exists")
     
@@ -136,12 +138,13 @@ async def submit_task(request: Request, form: Annotated[TaskSubmitRequestMSG, Fo
         raise BadRequest(detail="Cannot Recive Tasks when expired")
     
     member: Member = USER.member  # type: ignore
-    TRACK: Track = USER.track  # type: ignore
+    track_id: int = request.context['auth_claims'].get("track_id")
+    track_name: str = request.context['auth_claims'].get("track_slug")
     
     org_files_names = [file.filename for file in form.files]
     
     try:
-        new_validated_files = await validate_track_task_files(form.files, TRACK.pk, TRACK.name)
+        new_validated_files = await validate_track_task_files(form.files, track_id, track_name)
     except ValueError as e:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(e))
 
@@ -150,7 +153,7 @@ async def submit_task(request: Request, form: Annotated[TaskSubmitRequestMSG, Fo
         with transaction.atomic():
             try:
                 rec_task = ReciviedTask.objects.create(
-                    task=task, member=member, track=TRACK, notes=form.notes  # type: ignore
+                    task=task, member=member, track_id=track_id, notes=form.notes
                 )
                 oc_files = (
                     ReciviedTaskFile(
@@ -166,24 +169,24 @@ async def submit_task(request: Request, form: Annotated[TaskSubmitRequestMSG, Fo
             except IntegrityError:
                 raise BadRequest(detail="this task already submited")
 
-            except Exception:
-                raise BadRequest(detail="somthing went wrong, please try again")
+            except Exception as e:
+                raise BadRequest(detail=f"somthing went wrong, please try again {repr(e)}")
 
     response = await safe_transaction()
 
     await cache.adelete_many(
         [
-            tasks_cache_key(TRACK.pk, USER.pk),
+            tasks_cache_key(track_id, USER.pk),
             task_view_cache_key(form.task_id),
             member_profile_cache_key(member.code),
-            technical_tasks_cache_key(TRACK.pk),
-            members_by_technicals_cache_key(TRACK.pk),
-            tasks_from_memebrs_cache_key(TRACK.pk, form.task_id)
+            technical_tasks_cache_key(track_id),
+            members_by_technicals_cache_key(track_id),
+            tasks_from_memebrs_cache_key(track_id, form.task_id)
         ]
     )
 
     channel_layer = get_channel_layer()
-    group_name = f"technical_{TRACK.name.replace(' ', '_')}_notifications"
+    group_name = f"technical_{track_name}_notifications"
 
     await asyncio.gather(
         channel_layer.group_send(  # type: ignore
@@ -198,10 +201,10 @@ async def submit_task(request: Request, form: Annotated[TaskSubmitRequestMSG, Fo
             },
         ),
         send_notification_to_track_technicals(
-            track_id=TRACK.pk,
+            track_id=track_id,
             title=f"{USER.username} - {member.code}",
             body=f"Sent Task {task.task_number}",
-            url=f"/technical/{TRACK.name}/tasks/{task.pk}",
+            url=f"/technical/{track_name}/tasks/{task.pk}",
         ),
     )
     return response
@@ -260,10 +263,13 @@ async def get_profile(request: Request, member_code: str):  # type: ignore
     else then it uses the `member_code` parameter
     """
     
-    USER: BdayaUser = request.user
+    user_role: str = request.context['auth_claims'].get("role")
+    user_code_from_token: str | None = request.context['auth_claims'].get("code")
     
-    if USER.is_member:  # type: ignore
-        target_code = USER.member.code  # type: ignore
+    if user_role == UserRole.MEMBER:
+        if not user_code_from_token:
+            raise Forbidden(detail="user has no code")
+        target_code = user_code_from_token
     else:
         target_code = member_code
 
@@ -317,11 +323,12 @@ async def update_my_task(request: Request, sent_task_id: int, payload: Annotated
     once the `member` finish editing and sends it here it marks the task to be `signed=False`
     """
     USER: BdayaUser = request.user
-    TRACK: Track = USER.track # type: ignore
+    track_id: int = request.context['auth_claims'].get("track_id")
+    track_name: str = request.context['auth_claims'].get("track_slug")
     org_files_names = [file.filename for file in payload.files]
     
     try:
-        new_validated_files = await validate_track_task_files(payload.files, TRACK.pk, TRACK.name)
+        new_validated_files = await validate_track_task_files(payload.files, track_id, track_name)
     except ValueError as e:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(e))
     
@@ -334,11 +341,10 @@ async def update_my_task(request: Request, sent_task_id: int, payload: Annotated
         )
     except ReciviedTask.DoesNotExist:
         raise NotFound(detail=f"Recived Task with id {sent_task_id} does not exists")
-    
-    update_fields: set[str] = {"signed"}
 
     @sync_to_async
     def safe_transaction() -> None:
+        update_fields: set[str] = {"signed"}
         needs_save: bool = False
         with transaction.atomic():
             if payload.notes is not None:
@@ -367,7 +373,7 @@ async def update_my_task(request: Request, sent_task_id: int, payload: Annotated
     await cache.adelete_many(
         [
             member_profile_cache_key(task.member.code),
-            tasks_from_memebrs_cache_key(TRACK.pk, task.task.pk) # type: ignore
+            tasks_from_memebrs_cache_key(track_id, task.task.pk) # type: ignore
         ]
     )
 

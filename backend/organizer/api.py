@@ -2,9 +2,10 @@ from core.auth import JWT_COOKIES_AUTH
 from core.permissions import (
     IsOrganizer,
     IsTechnicalOrOrganizer,
+    check_same_track,
 )
 from core.api_schemas import RegisterRequestMSG
-from core.models import BdayaUser, Track
+from core.models import Track
 
 from member.serializers import MemberORGMSGSerializer
 from member.models import Member, MemberStatus
@@ -42,7 +43,7 @@ from asgiref.sync import sync_to_async
 from typing import Annotated
 from datetime import date
 
-from django_bolt import BoltAPI, IsAuthenticated, Request, Response, status
+from django_bolt import BoltAPI, Depends, Request, Response, status
 from django_bolt.exceptions import Forbidden, NotFound, BadRequest
 from django_bolt.param_functions import Form
 from django_bolt.serializers import Slug
@@ -84,23 +85,17 @@ def move_member_to_another_track(code: str, current_track: str, move_to_track: s
 
 
 @bolt.get("/members/{track_name}/", tags=["Organizer"], response_model=list[MemberORGMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsTechnicalOrOrganizer])
-async def get_unfireed_track_members(request: Request, track_name: Slug):
+async def get_unfireed_track_members(track_slug: Slug = Depends(check_same_track)): # type: ignore
     "get track members who's not fired with attendances"
     
-    USER: BdayaUser = request.user
-    track: Track = USER.track  # type: ignore
-
-    if USER.is_technical and track.slug != track_name:
-        raise Forbidden(detail=f"Not Your Track {USER.username}")
-
-    CACHE_KEY = members_by_organizer_cache_key(track_name)
+    CACHE_KEY = members_by_organizer_cache_key(track_slug)
     if cached_data := await cache.aget(CACHE_KEY):
         return wrap_compressed_http_response(cached_data)
 
     try:
-        target_track = await Track.objects.only("id", "name").aget(slug=track_name)
+        target_track = await Track.objects.only("id", "name").aget(slug=track_slug)
     except Track.DoesNotExist:
-        raise NotFound(detail=f"Track {track_name} does not exists")
+        raise NotFound(detail=f"Track {track_slug} does not exists")
     
     members = (
         Member.objects.prefetch_related(
@@ -121,23 +116,17 @@ async def get_unfireed_track_members(request: Request, track_name: Slug):
     return wrap_compressed_http_response(encoded_data)
 
 @bolt.get("/members/{track_name}/fired/", tags=["Organizer"], response_model=list[MemberORGMSGSerializer], auth=[JWT_COOKIES_AUTH], guards=[IsTechnicalOrOrganizer])
-async def get_fired_track_members(request: Request, track_name: Slug):
+async def get_fired_track_members(track_slug: Slug = Depends(check_same_track)): # type: ignore
     "get track fired members with attendances"
     
-    USER: BdayaUser = request.user
-    track: Track = USER.track  # type: ignore
-
-    if USER.is_technical and track.slug != track_name:
-        raise Forbidden(detail=f"Not Your Track {USER.username}")
-
-    CACHE_KEY = fired_members_by_organizer_cache_key(track_name)
+    CACHE_KEY = fired_members_by_organizer_cache_key(track_slug)
     if cached_data := await cache.aget(CACHE_KEY):
         return wrap_compressed_http_response(cached_data)
 
     try:
-        target_track = await Track.objects.only("id", "name").aget(slug=track_name)
+        target_track = await Track.objects.only("id", "name").aget(slug=track_slug)
     except Track.DoesNotExist:
-        raise NotFound(detail=f"Track {track_name} does not exists")
+        raise NotFound(detail=f"Track {track_slug} does not exists")
     
 
     members = (

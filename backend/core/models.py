@@ -57,7 +57,22 @@ class Track(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+def generate_task_material_path(instance: TrackMaterial, filename: str) -> str:
+    return f"protected/materials/{instance.track.slug}/{filename}"
+
+class TrackMaterial(models.Model):
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="materials")
+    file = models.FileField(upload_to=generate_task_material_path)
+    file_name = models.CharField(max_length=255, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
     
+    def save(self, *args, **kwargs):
+        if not self.file_name:
+            self.file_name = slugify(self.file.name.replace(".", "-"))
+        return super().save(*args, **kwargs)
+
 class TrackCounter(models.Model):
     track = models.OneToOneField(Track, on_delete=models.CASCADE)
     current_value = models.PositiveIntegerField(default=0)

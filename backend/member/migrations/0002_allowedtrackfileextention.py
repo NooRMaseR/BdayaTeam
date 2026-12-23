@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0003_delete_pushsubscription'),
+        ('core', '0001_squashed_0005_trackmaterial'),
         ('member', '0001_initial'),
     ]
 

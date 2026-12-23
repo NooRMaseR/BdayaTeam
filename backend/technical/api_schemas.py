@@ -30,3 +30,11 @@ class TechnicalMembersTasksUpdateRequestMSG(msgspec.Struct, gc=False):
 
 class TrackExtensionsRequestMSG(msgspec.Struct):
     extensions: list[str] = []
+
+class TrackMaterialCreateMSG(msgspec.Struct, gc=False):
+    file: UploadFile
+    file_name: str | None = None
+
+class TrackMaterialUpdateMSG(msgspec.Struct, gc=False):
+    file: UploadFile | None = None
+    file_name: str | None = None

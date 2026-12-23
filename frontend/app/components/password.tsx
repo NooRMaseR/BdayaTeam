@@ -22,8 +22,11 @@ const PasswordField = React.forwardRef<HTMLDivElement, TextFieldProps>((props, r
             slotProps={{
                 input: {
                     endAdornment: (
-                        <InputAdornment position='end'>
-                            <IconButton onClick={handelHidden} sx={{color: "white"}}>
+                        <InputAdornment position="end">
+                            <IconButton
+                                onClick={handelHidden}
+                                className="text-slate-500! dark:text-slate-400!"
+                            >
                                 {hidden ? <VisibilityIcon /> : <VisibilityOffIcon />}
                             </IconButton>
                         </InputAdornment>
